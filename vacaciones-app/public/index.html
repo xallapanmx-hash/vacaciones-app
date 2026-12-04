@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vacaciones</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#14213D; --navy2:#1F3160; --gold:#C9A227; --bg:#F4F5F8; --card:#fff; --line:#E3E6ED;
+    --txt:#1B1F2A; --muted:#6B7280;
+    --sol:#E5A50A; --sol-bg:#FFF4D6; --aut:#1E9E5A; --aut-bg:#DDF5E8; --rec:#C8423B; --rec-bg:#FBE3E1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+  button,input,select,textarea{font:inherit}
+  header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+  header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.2px}
+  header h1 span{color:var(--gold)}
+  header .who{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
+  header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:pointer}
+  main{max-width:1250px;margin:0 auto;padding:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 12px;color:var(--navy)}
+  .grid{display:grid;gap:12px}
+  .g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:1fr 1fr}
+  @media(max-width:800px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  textarea{resize:vertical;min-height:60px}
+  .btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600}
+  .btn:hover{background:var(--navy2)} .btn:disabled{opacity:.5;cursor:default}
+  .btn.gold{background:var(--gold);color:var(--navy)} .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+  .btn.sm{padding:5px 10px;font-size:12px}
+  .btn.danger{background:#fff;color:var(--rec);border:1px solid #F0C4C0}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .n{font-size:28px;font-weight:700;color:var(--navy)} .kpi .l{font-size:12px;color:var(--muted)}
+  .kpi.sol{border-left:5px solid var(--sol)} .kpi.aut{border-left:5px solid var(--aut)} .kpi.hoy{border-left:5px solid var(--navy)} .kpi.prox{border-left:5px solid var(--gold)}
+  .badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .b-Solicitada{background:var(--sol-bg);color:#8A6100} .b-Autorizada{background:var(--aut-bg);color:#11663A} .b-Rechazada{background:var(--rec-bg);color:#93261F}
+  select.est{width:auto;font-weight:600;border-radius:99px;padding:4px 8px}
+  select.est.Solicitada{background:var(--sol-bg);color:#8A6100;border-color:var(--sol)}
+  select.est.Autorizada{background:var(--aut-bg);color:#11663A;border-color:var(--aut)}
+  select.est.Rechazada{background:var(--rec-bg);color:#93261F;border-color:var(--rec)}
+  .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+  .tab{padding:10px 16px;cursor:pointer;border:0;background:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tab.on{color:var(--navy);border-color:var(--gold)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#FAFBFC;position:sticky;top:0}
+  .tw{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:10px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:5px}
+  .note{background:#FFF8E5;border:1px solid #F1DFA6;border-radius:10px;padding:10px 12px;font-size:13px;color:#6B5200}
+  /* Calendario */
+  .cal{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:68vh}
+  .cal table{border-collapse:separate;border-spacing:0;min-width:100%}
+  .cal th,.cal td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid #F0F1F4;text-align:center;height:30px;min-width:28px}
+  .cal th{font-size:11px;padding:4px 0}
+  .cal th.we,.cal td.we{background:#F3F4F7}
+  .cal th.today{background:var(--gold);color:var(--navy)}
+  .cal .nm{position:sticky;left:0;background:#fff;text-align:left;padding:0 10px;min-width:190px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;font-size:13px}
+  .cal th.nm{z-index:3;background:#FAFBFC}
+  .cal td.v{cursor:pointer}
+  .cal td.Solicitada{background:var(--sol)} .cal td.Autorizada{background:var(--aut)} .cal td.Rechazada{background:repeating-linear-gradient(45deg,var(--rec-bg),var(--rec-bg) 4px,#F3B9B4 4px,#F3B9B4 8px)}
+  .cal td.v.we.Solicitada,.cal td.v.we.Autorizada{opacity:.55}
+  .cal tfoot td{font-weight:700;font-size:12px;background:#FAFBFC;position:sticky;bottom:0}
+  .cal tfoot td.nm{background:#FAFBFC}
+  .hot{color:var(--rec)}
+  /* Login */
+  .login{max-width:380px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(20,33,61,.08)}
+  .login h1{margin:0 0 4px;color:var(--navy);font-size:24px} .login h1 span{color:var(--gold)}
+  .login .f{margin-top:14px}
+  /* Modal y toast */
+  .ov{position:fixed;inset:0;background:rgba(20,33,61,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal{background:#fff;border-radius:14px;padding:22px;max-width:460px;width:100%}
+  .modal h3{margin:0 0 6px;color:var(--navy)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw}
+  .toast.e{background:var(--rec)}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  .vlist .it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .vlist .it:last-child{border-bottom:0}
+  .bar{width:6px;align-self:stretch;border-radius:4px}
+  .errs{background:var(--rec-bg);color:#93261F;border-radius:8px;padding:10px 14px;font-size:13px;max-height:200px;overflow:auto}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ================== Estado y utilidades ==================
+const ESTADOS = ["Solicitada","Autorizada","Rechazada"];
+const S = {
+  token: lsGet("vac_token"), user: JSON.parse(lsGet("vac_user") || "null"),
+  vac: [], users: [], tab: "cal",
+  mes: (()=>{const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),1));})(),
+  f: { q:"", estado:"", area:"", anio:String(new Date().getFullYear()) },
+  carga: null
+};
+function lsGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function lsSet(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}
+const $ = (s)=>document.querySelector(s);
+const esc = (s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hoyISO = ()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const aF = (s)=>new Date(s+"T00:00:00Z");
+const iso = (d)=>d.toISOString().slice(0,10);
+const sumaDias = (s,n)=>{const d=aF(s);d.setUTCDate(d.getUTCDate()+n);return iso(d);};
+const fmt = (s)=>aF(s).toLocaleDateString("es-MX",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const fmtC = (s)=>aF(s).toLocaleDateString("es-MX",{day:"numeric",month:"short",timeZone:"UTC"});
+function habiles(a,b){ if(!a||!b||b<a) return 0; let n=0; for(let d=aF(a);d<=aF(b);d.setUTCDate(d.getUTCDate()+1)){const w=d.getUTCDay(); if(w&&w!==6)n++;} return n; }
+
+function toast(msg, error){ const t=document.createElement("div"); t.className="toast"+(error?" e":""); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), error?5000:2600); }
+
+async function api(path, opts={}){
+  const r = await fetch("/api/"+path, { method: opts.method||"GET",
+    headers: {"content-type":"application/json", ...(S.token?{authorization:"Bearer "+S.token}:{})},
+    body: opts.body!==undefined ? JSON.stringify(opts.body) : undefined });
+  let d = {}; try{ d = await r.json(); }catch{}
+  if(r.status===401 && path!=="login"){ salir(); throw new Error(d.error||"Sesión expirada"); }
+  if(!r.ok){ const e = new Error(d.error||("Error "+r.status)); e.data=d; throw e; }
+  return d;
+}
+
+// ================== Sesión ==================
+function pantallaLogin(){
+  $("#app").innerHTML = `
+  <div class="login">
+    <h1>Vacaciones <span>●</span></h1>
+    <div class="muted">Registra y consulta tus vacaciones</div>
+    <form id="fl">
+      <div class="f"><label>Correo</label><input id="lc" type="text" autocomplete="username" required></div>
+      <div class="f"><label>Clave</label><input id="lp" type="password" autocomplete="current-password" required></div>
+      <div class="f"><button class="btn" style="width:100%">Entrar</button></div>
+    </form>
+  </div>`;
+  $("#fl").onsubmit = async (e)=>{
+    e.preventDefault();
+    const b = e.target.querySelector("button"); b.disabled=true; b.textContent="Entrando…";
+    try{
+      const d = await api("login",{method:"POST",body:{correo:$("#lc").value,clave:$("#lp").value}});
+      S.token=d.token; S.user=d.user; lsSet("vac_token",d.token); lsSet("vac_user",JSON.stringify(d.user));
+      S.tab = d.user.admin ? "cal" : "mias";
+      await iniciar();
+    }catch(err){ toast(err.message,true); b.disabled=false; b.textContent="Entrar"; }
+  };
+  $("#lc").focus();
+}
+function salir(){ S.token=null; S.user=null; lsSet("vac_token",null); lsSet("vac_user",null); pantallaLogin(); }
+
+async function iniciar(){
+  try{
+    S.user = await api("me"); lsSet("vac_user",JSON.stringify(S.user));
+    await recargar();
+  }catch(e){ if(S.token) toast(e.message,true); }
+}
+async function recargar(){
+  const [v,u] = await Promise.all([ api("vacaciones"), S.user.admin ? api("usuarios") : Promise.resolve([]) ]);
+  S.vac=v; S.users=u; pintar();
+}
+
+// ================== Estructura principal ==================
+function pintar(){
+  const u=S.user;
+  const tabs = u.admin
+    ? [["cal","Calendario"],["lista","Informe / Lista"],["mias", u.super?"Registrar vacaciones":"Mis vacaciones"],["usuarios","Usuarios"]]
+    : [];
+  $("#app").innerHTML = `
+  <header>
+    <h1>Vacaciones <span>●</span></h1>
+    <div class="who"><b>${esc(u.nombre)}</b><br><span class="small">${u.admin?"Administrador":"Colaborador"}${u.area?" · "+esc(u.area):""}</span></div>
+    <button id="bs">Salir</button>
+  </header>
+  <main>
+    ${u.admin ? kpis() : ""}
+    ${tabs.length ? `<div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${S.tab===k?"on":""}" data-t="${k}">${t}</button>`).join("")}</div>` : ""}
+    <div id="vista"></div>
+  </main>`;
+  $("#bs").onclick=salir;
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;pintar();});
+  const t = u.admin ? S.tab : "mias";
+  ({cal:vistaCal, lista:vistaLista, mias:vistaMias, usuarios:vistaUsuarios})[t]();
+}
+
+function kpis(){
+  const h=hoyISO(), en7=sumaDias(h,7), activas=S.vac.filter(v=>v.estado!=="Rechazada");
+  const pend=S.vac.filter(v=>v.estado==="Solicitada" && v.fin>=h).length;
+  const aut=S.vac.filter(v=>v.estado==="Autorizada" && v.fin>=h).length;
+  const fuera=new Set(activas.filter(v=>v.inicio<=h&&v.fin>=h).map(v=>v.correo)).size;
+  const prox=new Set(activas.filter(v=>v.inicio>h&&v.inicio<=en7).map(v=>v.correo)).size;
+  return `<div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi sol"><div class="n">${pend}</div><div class="l">Solicitadas sin autorizar (vigentes)</div></div>
+    <div class="kpi aut"><div class="n">${aut}</div><div class="l">Autorizadas (vigentes y próximas)</div></div>
+    <div class="kpi hoy"><div class="n">${fuera}</div><div class="l">Personas de vacaciones hoy</div></div>
+    <div class="kpi prox"><div class="n">${prox}</div><div class="l">Salen en los próximos 7 días</div></div>
+  </div>`;
+}
+const leyenda = ()=>`<div class="legend">
+  <span><i style="background:var(--sol)"></i>Solicitada (falta autorización)</span>
+  <span><i style="background:var(--aut)"></i>Autorizada</span>
+  <span><i style="background:var(--rec-bg);border:1px solid var(--rec)"></i>Rechazada</span></div>`;
+
+function areas(){ return [...new Set([...S.users.map(u=>u.area),...S.vac.map(v=>v.area)].filter(Boolean))].sort(); }
+function filtrosHTML(conAnio){
+  const f=S.f;
+  return `<div class="row" style="margin-bottom:12px">
+    <input id="fq" placeholder="Buscar nombre o correo…" value="${esc(f.q)}" style="max-width:240px">
+    <select id="fe" style="max-width:170px"><option value="">Todos los estados</option>${ESTADOS.map(e=>`<option ${f.estado===e?"selected":""}>${e}</option>`).join("")}</select>
+    <select id="fa" style="max-width:190px"><option value="">Todas las áreas</option>${areas().map(a=>`<option ${f.area===a?"selected":""}>${esc(a)}</option>`).join("")}</select>
+    ${conAnio?`<select id="fy" style="max-width:120px"><option value="">Todos los años</option>${[...new Set(S.vac.map(v=>v.inicio.slice(0,4)).concat(String(new Date().getFullYear())))].sort().map(y=>`<option ${f.anio===y?"selected":""}>${y}</option>`).join("")}</select>`:""}
+  </div>`;
+}
+function ligarFiltros(re){
+  const on=(id,k,ev="change")=>{const el=$(id); if(el) el.addEventListener(ev,()=>{S.f[k]=el.value; re(); });};
+  on("#fe","estado"); on("#fa","area"); on("#fy","anio");
+  const q=$("#fq"); if(q){ let t; q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{S.f.q=q.value;re();const n=$("#fq");n.focus();n.setSelectionRange(n.value.length,n.value.length);},250);}); }
+}
+function filtrar(lista,conAnio){
+  const f=S.f, q=f.q.trim().toLowerCase();
+  return lista.filter(v=>(!f.estado||v.estado===f.estado)&&(!f.area||v.area===f.area)
+    &&(!q||v.nombre.toLowerCase().includes(q)||v.correo.includes(q))
+    &&(!conAnio||!f.anio||v.inicio.slice(0,4)===f.anio||v.fin.slice(0,4)===f.anio));
+}
+
+// ================== Calendario (admin) ==================
+function vistaCal(){
+  const y=S.mes.getUTCFullYear(), m=S.mes.getUTCMonth();
+  const nd=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  const ini=iso(new Date(Date.UTC(y,m,1))), fin=iso(new Date(Date.UTC(y,m,nd)));
+  const dias=[...Array(nd)].map((_,i)=>{const d=new Date(Date.UTC(y,m,i+1));return{iso:iso(d),n:i+1,w:d.getUTCDay()};});
+  const vs=filtrar(S.vac,false).filter(v=>v.inicio<=fin&&v.fin>=ini);
+  const prio={Autorizada:3,Solicitada:2,Rechazada:1};
+  const personas={};
+  vs.forEach(v=>{(personas[v.correo] ||= {nombre:v.nombre,area:v.area,vs:[]}).vs.push(v);});
+  const filas=Object.values(personas).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const titulo=(t=>t[0].toUpperCase()+t.slice(1))(S.mes.toLocaleDateString("es-MX",{month:"long",year:"numeric",timeZone:"UTC"}));
+  const h=hoyISO();
+  const cuenta=dias.map(d=>new Set(vs.filter(v=>v.estado!=="Rechazada"&&v.inicio<=d.iso&&v.fin>=d.iso).map(v=>v.correo)).size);
+  const mx=Math.max(0,...cuenta);
+  $("#vista").innerHTML=`<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div class="row"><button class="btn ghost sm" id="mp">◀</button><h2 style="margin:0;min-width:170px;text-align:center;">${titulo}</h2><button class="btn ghost sm" id="mn">▶</button><button class="btn ghost sm" id="mh">Hoy</button></div>
+      ${leyenda()}
+    </div>
+    ${filtrosHTML(false)}
+    ${filas.length?`<div class="cal"><table>
+      <thead><tr><th class="nm">Persona</th>${dias.map(d=>`<th class="${d.w===0||d.w===6?"we":""} ${d.iso===h?"today":""}">${"DLMMJVS"[d.w]}<br>${d.n}</th>`).join("")}</tr></thead>
+      <tbody>${filas.map(p=>`<tr><td class="nm" title="${esc(p.nombre)}">${esc(p.nombre)}${p.area?`<div class="small muted">${esc(p.area)}</div>`:""}</td>${dias.map(d=>{
+        const v=p.vs.filter(x=>x.inicio<=d.iso&&x.fin>=d.iso).sort((a,b)=>prio[b.estado]-prio[a.estado])[0];
+        const we=d.w===0||d.w===6?"we":"";
+        return v?`<td class="v ${we} ${v.estado}" data-id="${v.id}" title="${esc(p.nombre)} · ${v.estado} · ${fmtC(v.inicio)} a ${fmtC(v.fin)}${v.enviadaA?" · Enviada a: "+esc(v.enviadaA):""}"></td>`:`<td class="${we}"></td>`;
+      }).join("")}</tr>`).join("")}</tbody>
+      <tfoot><tr><td class="nm">Personas fuera</td>${cuenta.map((c,i)=>`<td class="${dias[i].w===0||dias[i].w===6?"we":""} ${c&&c===mx?"hot":""}">${c||""}</td>`).join("")}</tr></tfoot>
+    </table></div>`:`<div class="empty">Nadie tiene vacaciones registradas en este mes${S.f.estado||S.f.area||S.f.q?" con estos filtros":""}.</div>`}
+    <div class="small muted" style="margin-top:8px">Da clic en un día coloreado para ver el detalle y cambiar el estado. La fila de abajo cuenta personas fuera (solicitadas + autorizadas).</div>
+  </div>`;
+  const mov=(n)=>{S.mes=new Date(Date.UTC(y,m+n,1));vistaCal();};
+  $("#mp").onclick=()=>mov(-1); $("#mn").onclick=()=>mov(1);
+  $("#mh").onclick=()=>{const d=new Date();S.mes=new Date(Date.UTC(d.getFullYear(),d.getMonth(),1));vistaCal();};
+  ligarFiltros(vistaCal);
+  document.querySelectorAll(".cal td.v").forEach(td=>td.onclick=()=>detalle(td.dataset.id));
+}
+
+function detalle(id){
+  const v=S.vac.find(x=>x.id===id); if(!v) return;
+  const ov=document.createElement("div"); ov.className="ov";
+  ov.innerHTML=`<div class="modal">
+    <h3>${esc(v.nombre)}</h3>
+    <div class="muted small">${esc(v.correo)}${v.area?" · "+esc(v.area):""}</div>
+    <p><b>${fmt(v.inicio)}</b> a <b>${fmt(v.fin)}</b><br>${v.dias} días hábiles</p>
+    <p class="small">Enviada a: <b>${esc(v.enviadaA||"—")}</b>${v.comentario?`<br>Comentario: ${esc(v.comentario)}`:""}<br><span class="muted">Última actualización: ${esc(v.actualizadoPor||"")} · ${new Date(v.actualizado).toLocaleString("es-MX")}</span></p>
+    <label>Estado</label>
+    <div class="row" style="margin-bottom:16px">${ESTADOS.map(e=>`<button class="btn sm ${v.estado===e?"":"ghost"}" data-e="${e}" style="${v.estado===e?`background:var(--${e==="Solicitada"?"sol":e==="Autorizada"?"aut":"rec"})`:""}">${e}</button>`).join("")}</div>
+    <div class="row" style="justify-content:space-between"><button class="btn danger sm" id="db">Eliminar</button><button class="btn ghost" id="dc">Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const cerrar=()=>ov.remove();
+  ov.onclick=(e)=>{if(e.target===ov)cerrar();};
+  $("#dc").onclick=cerrar;
+  ov.querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>{ await cambiarEstado(v.id,b.dataset.e); cerrar(); });
+  $("#db").onclick=async()=>{ if(await borrar(v.id)) cerrar(); };
+}
+async function cambiarEstado(id,estado){
+  try{ const nv=await api("vacaciones/"+id,{method:"PUT",body:{estado}}); S.vac=S.vac.map(x=>x.id===id?nv:x); toast("Marcada como "+estado); pintar(); }
+  catch(e){ toast(e.message,true); }
+}
+async function borrar(id){
+  const v=S.vac.find(x=>x.id===id);
+  if(!confirm(`¿Eliminar las vacaciones de ${v.nombre} (${fmtC(v.inicio)} a ${fmtC(v.fin)})?`)) return false;
+  try{ await api("vacaciones/"+id,{method:"DELETE"}); S.vac=S.vac.filter(x=>x.id!==id); toast("Eliminada"); pintar(); return true; }
+  catch(e){ toast(e.message,true); return false; }
+}
+
+// ================== Lista / informe (admin) ==================
+function vistaLista(){
+  const lst=filtrar(S.vac,true);
+  const tot=lst.filter(v=>v.estado!=="Rechazada").reduce((a,v)=>a+v.dias,0);
+  $("#vista").innerHTML=`<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Informe de vacaciones</h2>
+      <div class="row">${leyenda()}<button class="btn gold sm" id="ex">Descargar Excel</button></div></div>
+    ${filtrosHTML(true)}
+    <div class="small muted" style="margin-bottom:8px">${lst.length} registros · ${tot} días hábiles (sin contar rechazadas)</div>
+    ${lst.length?`<div class="tw"><table>
+      <thead><tr><th>Nombre</th><th>Área</th><th>Sale</th><th>Último día</th><th>Días háb.</th><th>Enviada a</th><th>Estado</th><th>Comentario</th><th></th></tr></thead>
+      <tbody>${lst.map(v=>`<tr>
+        <td><b>${esc(v.nombre)}</b><div class="small muted">${esc(v.correo)}</div></td>
+        <td>${esc(v.area)}</td><td>${fmt(v.inicio)}</td><td>${fmt(v.fin)}</td><td>${v.dias}</td>
+        <td>${esc(v.enviadaA)}</td>
+        <td><select class="est ${v.estado}" data-id="${v.id}">${ESTADOS.map(e=>`<option ${v.estado===e?"selected":""}>${e}</option>`).join("")}</select></td>
+        <td class="small">${esc(v.comentario)}</td>
+        <td><button class="btn danger sm" data-del="${v.id}">Eliminar</button></td></tr>`).join("")}</tbody></table></div>`
+      :`<div class="empty">No hay registros con estos filtros.</div>`}
+  </div>`;
+  ligarFiltros(vistaLista);
+  document.querySelectorAll("select.est").forEach(s=>s.onchange=()=>cambiarEstado(s.dataset.id,s.value));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>borrar(b.dataset.del));
+  $("#ex").onclick=()=>{
+    const rows=lst.map(v=>({Nombre:v.nombre,Correo:v.correo,"Área":v.area,"Fecha salida":aF(v.inicio),"Último día":aF(v.fin),"Días hábiles":v.dias,"Enviada a":v.enviadaA,Estado:v.estado,Comentario:v.comentario,"Actualizado por":v.actualizadoPor,"Actualizado":new Date(v.actualizado)}));
+    const ws=XLSX.utils.json_to_sheet(rows,{cellDates:true,dateNF:"dd/mm/yyyy"});
+    ws["!cols"]=[{wch:28},{wch:30},{wch:18},{wch:12},{wch:12},{wch:11},{wch:24},{wch:12},{wch:30},{wch:22},{wch:18}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Vacaciones");
+    XLSX.writeFile(wb,`Informe_vacaciones_${hoyISO()}.xlsx`);
+  };
+}
+
+// ================== Mis vacaciones / registrar ==================
+function vistaMias(){
+  const u=S.user;
+  const otros = u.admin ? S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)) : [];
+  const mias = S.vac.filter(v=>v.correo===u.correo);
+  const anio=String(new Date().getFullYear());
+  const autAnio=mias.filter(v=>v.estado==="Autorizada"&&v.inicio.startsWith(anio)).reduce((a,v)=>a+v.dias,0);
+  const solAnio=mias.filter(v=>v.estado==="Solicitada"&&v.inicio.startsWith(anio)).reduce((a,v)=>a+v.dias,0);
+  $("#vista").innerHTML=`
+  <div class="grid g2">
+    <div class="card">
+      <h2>${u.super?"Registrar vacaciones de una persona":"Nueva solicitud de vacaciones"}</h2>
+      <form id="fv" class="grid">
+        ${u.admin?`<div><label>Persona</label><select id="vp">${u.super?"":`<option value="${esc(u.correo)}">Yo (${esc(u.nombre)})</option>`}${otros.filter(o=>o.correo!==u.correo).map(o=>`<option value="${esc(o.correo)}" data-j="${esc(o.jefe)}">${esc(o.nombre)}${o.area?" · "+esc(o.area):""}</option>`).join("")}</select></div>`:""}
+        <div class="grid g2">
+          <div><label>Primer día de vacaciones</label><input id="vi" type="date" required></div>
+          <div><label>Último día de vacaciones</label><input id="vf" type="date" required></div>
+        </div>
+        <div id="vd" class="small muted">Selecciona las fechas para calcular los días hábiles.</div>
+        <div><label>¿A quién se la enviaste para que la autorice?</label><input id="ve" maxlength="120" placeholder="Nombre de tu jefe o responsable" value="${esc(u.jefe||"")}"></div>
+        <div><label>Comentario (opcional)</label><textarea id="vc" maxlength="500"></textarea></div>
+        ${u.admin?`<div><label>Estado inicial</label><select id="vs">${ESTADOS.slice(0,2).map(e=>`<option>${e}</option>`).join("")}</select></div>`:""}
+        <div><button class="btn">Guardar</button></div>
+      </form>
+      ${u.admin?"":`<div class="note" style="margin-top:14px">⚠️ Registrarla aquí <b>no la autoriza</b>. Envía tu solicitud a la persona que te corresponde; cuando esté aprobada, aparecerá en <b style="color:var(--aut)">verde</b>. Mientras tanto se verá en <b style="color:#8A6100">amarillo</b>.</div>`}
+    </div>
+    <div class="card">
+      <h2>${u.super?"Últimos registros":"Mis vacaciones"}</h2>
+      ${u.super?"":`<div class="row" style="margin-bottom:10px"><span class="badge b-Autorizada">${autAnio} días autorizados en ${anio}</span><span class="badge b-Solicitada">${solAnio} días por autorizar</span></div>`}
+      ${leyenda()}
+      <div class="vlist" id="vl" style="margin-top:8px"></div>
+    </div>
+  </div>`;
+  const lista = u.super ? S.vac.slice().sort((a,b)=>b.creado.localeCompare(a.creado)).slice(0,15) : mias.slice().sort((a,b)=>b.inicio.localeCompare(a.inicio));
+  $("#vl").innerHTML = lista.length ? lista.map(v=>`<div class="it">
+      <div class="bar" style="background:var(--${v.estado==="Solicitada"?"sol":v.estado==="Autorizada"?"aut":"rec"})"></div>
+      <div style="flex:1;min-width:180px">${u.super?`<b>${esc(v.nombre)}</b><br>`:""}<b>${fmt(v.inicio)}</b> → <b>${fmt(v.fin)}</b><div class="small muted">${v.dias} días hábiles · Enviada a: ${esc(v.enviadaA||"—")}${v.comentario?" · "+esc(v.comentario):""}</div></div>
+      <span class="badge b-${v.estado}">${v.estado}</span>
+      ${(u.admin||v.estado==="Solicitada")?`<button class="btn danger sm" data-del="${v.id}">Borrar</button>`:""}
+    </div>`).join("") : `<div class="empty">Aún no hay vacaciones registradas.</div>`;
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>borrar(b.dataset.del));
+
+  const calc=()=>{const a=$("#vi").value,b=$("#vf").value; if(a&&b){ $("#vd").innerHTML = b<a?`<span style="color:var(--rec)">El último día no puede ser antes del primero.</span>`:`<b>${habiles(a,b)} días hábiles</b> (lunes a viernes) · ${(aF(b)-aF(a))/864e5+1} días naturales`; } };
+  $("#vi").onchange=()=>{ if(!$("#vf").value||$("#vf").value<$("#vi").value) $("#vf").value=$("#vi").value; $("#vf").min=$("#vi").value; calc(); };
+  $("#vf").onchange=calc;
+  const vp=$("#vp"); if(vp){ const setJ=()=>{const o=vp.selectedOptions[0]; if(o&&o.dataset.j!==undefined) $("#ve").value=o.dataset.j; else $("#ve").value=u.jefe||"";}; vp.onchange=setJ; if(u.super) setJ(); }
+  $("#fv").onsubmit=async(e)=>{
+    e.preventDefault();
+    const b=e.target.querySelector("button.btn"); b.disabled=true;
+    try{
+      const body={inicio:$("#vi").value,fin:$("#vf").value,enviadaA:$("#ve").value,comentario:$("#vc").value};
+      if(vp) body.correo=vp.value;
+      if($("#vs")) body.estado=$("#vs").value;
+      const nv=await api("vacaciones",{method:"POST",body});
+      S.vac.push(nv); toast("Vacaciones registradas ✔"); pintar();
+    }catch(err){ toast(err.message,true); b.disabled=false; }
+  };
+}
+
+// ================== Usuarios (admin) ==================
+const ALIAS={nombre:["nombre","nombre completo","colaborador","empleado"],correo:["correo","email","e-mail","mail","correo electronico","usuario"],clave:["clave","contrasena","password","contraseña","pass"],admin:["administrador","admin","es administrador","rol"],area:["area","departamento","depto","zona"],jefe:["jefe","jefe directo","autoriza","responsable","quien autoriza"]};
+const sinAc=(s)=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
+
+function vistaUsuarios(){
+  const c=S.carga;
+  $("#vista").innerHTML=`
+  <div class="card">
+    <h2>Cargar usuarios desde Excel</h2>
+    <p class="small muted" style="margin-top:0">Columnas: <b>Nombre</b>, <b>Correo</b>, <b>Clave</b>, <b>Administrador</b> (Sí / No) y opcionales <b>Área</b> y <b>Jefe</b> (quién autoriza). Al subir un archivo nuevo <b>se reemplaza toda la lista de usuarios</b>; las vacaciones ya registradas se conservan.</p>
+    <div class="row"><button class="btn ghost" id="pl">Descargar plantilla</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" style="max-width:320px"></div>
+    <div id="pv" style="margin-top:14px">${c?previewCarga(c):""}</div>
+  </div>
+  <div class="card">
+    <h2>Usuarios actuales (${S.users.length})</h2>
+    ${S.users.length?`<div class="tw"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Área</th><th>Jefe / autoriza</th><th>Rol</th></tr></thead>
+      <tbody>${S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(x.correo)}</td><td>${esc(x.area)}</td><td>${esc(x.jefe)}</td><td>${x.admin?'<span class="badge" style="background:#E6EAF4;color:var(--navy)">Administrador</span>':"Colaborador"}</td></tr>`).join("")}</tbody></table></div>`
+      :`<div class="empty">Todavía no has cargado usuarios.</div>`}
+  </div>`;
+  $("#pl").onclick=()=>{
+    const ws=XLSX.utils.aoa_to_sheet([["Nombre","Correo","Clave","Administrador","Área","Jefe"],["Ana López","ana.lopez@empresa.com","Ana2026","No","Recursos Humanos","Tigre"],["Tigre","tigre@empresa.com","CambiaEsta1","Sí","Recursos Humanos",""]]);
+    ws["!cols"]=[{wch:28},{wch:32},{wch:14},{wch:14},{wch:22},{wch:22}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Usuarios"); XLSX.writeFile(wb,"Plantilla_usuarios_vacaciones.xlsx");
+  };
+  $("#fx").onchange=async(e)=>{
+    const file=e.target.files[0]; if(!file) return;
+    try{
+      const wb=XLSX.read(await file.arrayBuffer());
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
+      if(rows.length<2) throw new Error("El archivo no tiene datos.");
+      const hdr=rows[0].map(sinAc), idx={};
+      for(const [k,al] of Object.entries(ALIAS)) idx[k]=hdr.findIndex(h=>al.map(sinAc).includes(h));
+      const faltan=["nombre","correo","clave"].filter(k=>idx[k]<0);
+      if(faltan.length) throw new Error("No encontré las columnas: "+faltan.join(", "));
+      const lista=[];
+      rows.slice(1).forEach((r,i)=>{ if(r.every(x=>String(x).trim()==="")) return;
+        const g=(k)=>idx[k]>=0?String(r[idx[k]]??"").trim():"";
+        lista.push({fila:i+2,nombre:g("nombre"),correo:g("correo"),clave:g("clave"),admin:g("admin"),area:g("area"),jefe:g("jefe")}); });
+      S.carga={archivo:file.name,lista,errores:null}; $("#pv").innerHTML=previewCarga(S.carga); ligarCarga();
+    }catch(err){ toast(err.message,true); }
+  };
+  ligarCarga();
+}
+function previewCarga(c){
+  const adm=c.lista.filter(x=>/^(si|sí|s|x|1|true|verdadero|yes|admin|administrador)$/i.test(x.admin.trim())).length;
+  return `<div class="note" style="background:#EEF2FA;border-color:#CFD8EC;color:var(--navy)">
+    <b>${esc(c.archivo)}</b>: ${c.lista.length} usuarios encontrados (${adm} administradores).<br>
+    Vista previa: ${c.lista.slice(0,4).map(x=>esc(x.nombre)+" &lt;"+esc(x.correo)+"&gt;").join(", ")}${c.lista.length>4?"…":""}
+    <div class="row" style="margin-top:10px"><button class="btn" id="cs">Reemplazar usuarios con este archivo</button><button class="btn ghost" id="cx">Cancelar</button></div></div>
+    ${c.errores?`<div class="errs" style="margin-top:10px"><b>Corrige esto en el Excel:</b><br>${c.errores.map(esc).join("<br>")}</div>`:""}`;
+}
+function ligarCarga(){
+  const cs=$("#cs"), cx=$("#cx"); if(!cs) return;
+  cx.onclick=()=>{S.carga=null;vistaUsuarios();};
+  cs.onclick=async()=>{
+    if(!confirm(`Se reemplazará la lista completa de usuarios por los ${S.carga.lista.length} del archivo. ¿Continuar?`)) return;
+    cs.disabled=true; cs.textContent="Subiendo…";
+    try{
+      const r=await api("usuarios",{method:"POST",body:{lista:S.carga.lista}});
+      S.carga=null; S.users=await api("usuarios"); toast(`Listo: ${r.total} usuarios cargados (${r.admins} administradores)`); pintar();
+    }catch(e){ S.carga.errores=e.data?.errores||[e.message]; $("#pv").innerHTML=previewCarga(S.carga); ligarCarga(); toast(e.message,true); }
+  };
+}
+
+// ================== Arranque ==================
+if(S.token && S.user){ S.tab = S.user.admin ? "cal" : "mias"; iniciar(); } else pantallaLogin();
+</script>
+</body>
+</html>
