@@ -422,26 +422,32 @@ async function cargarUsuarios(req) {
   if (!filas.length) return err("El Excel no trae usuarios.");
   if (filas.length > 5000) return err("Máximo 5,000 usuarios por archivo.");
   const errores = [], vistos = new Set(), lista = [];
+  const actuales = new Map((await leerUsuarios()).map((u) => [u.correo, u]));
   filas.forEach((f, i) => {
     const fila = f.fila || i + 2;
     const correo = norm(f.correo), nombre = clean(f.nombre, 120), clave = String(f.clave ?? "").trim();
     if (!nombre) errores.push(`Fila ${fila}: falta el nombre.`);
     if (!correo || !correo.includes("@")) errores.push(`Fila ${fila}: correo vacío o inválido.`);
     else if (vistos.has(correo)) errores.push(`Fila ${fila}: el correo ${correo} está repetido.`);
-    if (!clave) errores.push(`Fila ${fila}: falta la clave.`);
+    const previo = actuales.get(correo);
+    if (!clave && !previo) errores.push(`Fila ${fila}: falta la clave (es un usuario nuevo).`);
     vistos.add(correo);
-    if (nombre && correo && clave) {
-      const salt = crypto.randomBytes(12).toString("hex");
+    if (nombre && correo && (clave || previo)) {
+      let salt, h;
+      if (clave) { salt = crypto.randomBytes(12).toString("hex"); h = hashClave(clave, salt); }
+      else { salt = previo.salt; h = previo.h; } // clave vacía = conserva la actual
       lista.push({
         nombre, correo, admin: SI.has(norm(f.admin)),
         area: clean(f.area, 120), jefe: clean(f.jefe, 120),
-        salt, h: hashClave(clave, salt),
+        salt, h,
       });
     }
   });
   if (errores.length) return err("Corrige el Excel antes de subirlo.", 400, { errores: errores.slice(0, 50) });
   await store().setJSON("usuarios", { actualizado: new Date().toISOString(), lista });
-  return json({ ok: true, total: lista.length, admins: lista.filter((u) => u.admin).length });
+  const nuevos = lista.filter((u) => !actuales.has(u.correo)).length;
+  const quitados = [...actuales.keys()].filter((c) => !vistos.has(c)).length;
+  return json({ ok: true, total: lista.length, admins: lista.filter((u) => u.admin).length, nuevos, quitados });
 }
 
 // ---------- Router ----------
