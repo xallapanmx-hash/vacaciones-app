@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vacaciones</title>
+<title>Vacaciones y ausencias</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root{
@@ -15,18 +15,21 @@
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
   button,input,select,textarea{font:inherit}
   header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
-  header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.2px}
+  header h1{font-size:18px;margin:0;font-weight:600}
   header h1 span{color:var(--gold)}
   header .who{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
   header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:pointer}
-  main{max-width:1250px;margin:0 auto;padding:18px}
+  main{max-width:1300px;margin:0 auto;padding:18px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
   .card h2{font-size:16px;margin:0 0 12px;color:var(--navy)}
   .grid{display:grid;gap:12px}
-  .g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:1fr 1fr}
-  @media(max-width:800px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+  .g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:860px){.g4,.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
   label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  label.chk{display:flex;align-items:center;gap:8px;color:var(--txt);font-weight:500;font-size:13px;cursor:pointer}
+  label.chk input{width:auto}
   input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  input[type=color]{padding:2px;height:36px;width:52px}
   textarea{resize:vertical;min-height:60px}
   .btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600}
   .btn:hover{background:var(--navy2)} .btn:disabled{opacity:.5;cursor:default}
@@ -40,6 +43,9 @@
   .kpi.sol{border-left:5px solid var(--sol)} .kpi.aut{border-left:5px solid var(--aut)} .kpi.hoy{border-left:5px solid var(--navy)} .kpi.prox{border-left:5px solid var(--gold)}
   .badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
   .b-Solicitada{background:var(--sol-bg);color:#8A6100} .b-Autorizada{background:var(--aut-bg);color:#11663A} .b-Rechazada{background:var(--rec-bg);color:#93261F}
+  .cb{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+  .cb i{display:inline-block;width:12px;height:12px;border-radius:3px}
+  .cal-tag{display:inline-block;padding:2px 8px;border-radius:6px;background:#EEF2FA;color:var(--navy);font-size:12px;font-weight:600;white-space:nowrap}
   select.est{width:auto;font-weight:600;border-radius:99px;padding:4px 8px}
   select.est.Solicitada{background:var(--sol-bg);color:#8A6100;border-color:var(--sol)}
   select.est.Autorizada{background:var(--aut-bg);color:#11663A;border-color:var(--aut)}
@@ -49,33 +55,35 @@
   .tab.on{color:var(--navy);border-color:var(--gold)}
   table{width:100%;border-collapse:collapse}
   th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-  th{font-size:12px;color:var(--muted);font-weight:600;background:#FAFBFC;position:sticky;top:0}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#FAFBFC;position:sticky;top:0;z-index:1}
   .tw{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:10px}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
   .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:5px}
   .note{background:#FFF8E5;border:1px solid #F1DFA6;border-radius:10px;padding:10px 12px;font-size:13px;color:#6B5200}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:var(--navy);color:#fff}
   /* Calendario */
   .cal{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:68vh}
   .cal table{border-collapse:separate;border-spacing:0;min-width:100%}
-  .cal th,.cal td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid #F0F1F4;text-align:center;height:30px;min-width:28px}
+  .cal th,.cal td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid #F0F1F4;text-align:center;height:30px;min-width:30px}
   .cal th{font-size:11px;padding:4px 0}
   .cal th.we,.cal td.we{background:#F3F4F7}
   .cal th.today{background:var(--gold);color:var(--navy)}
-  .cal .nm{position:sticky;left:0;background:#fff;text-align:left;padding:0 10px;min-width:190px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;font-size:13px}
+  .cal .nm{position:sticky;left:0;background:#fff;text-align:left;padding:0 10px;min-width:200px;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;font-size:13px}
   .cal th.nm{z-index:3;background:#FAFBFC}
-  .cal td.v{cursor:pointer}
-  .cal td.Solicitada{background:var(--sol)} .cal td.Autorizada{background:var(--aut)} .cal td.Rechazada{background:repeating-linear-gradient(45deg,var(--rec-bg),var(--rec-bg) 4px,#F3B9B4 4px,#F3B9B4 8px)}
-  .cal td.v.we.Solicitada,.cal td.v.we.Autorizada{opacity:.55}
+  .cal td.v{cursor:pointer;font-size:9px;font-weight:700;color:#fff;letter-spacing:-.2px;text-shadow:0 0 3px rgba(0,0,0,.75)}
+  .cal td.v.we{opacity:.55}
   .cal tfoot td{font-weight:700;font-size:12px;background:#FAFBFC;position:sticky;bottom:0}
-  .cal tfoot td.nm{background:#FAFBFC}
   .hot{color:var(--rec)}
   /* Login */
   .login{max-width:380px;margin:9vh auto;background:#fff;border-radius:16px;padding:30px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(20,33,61,.08)}
   .login h1{margin:0 0 4px;color:var(--navy);font-size:24px} .login h1 span{color:var(--gold)}
   .login .f{margin-top:14px}
   /* Modal y toast */
-  .ov{position:fixed;inset:0;background:rgba(20,33,61,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-  .modal{background:#fff;border-radius:14px;padding:22px;max-width:460px;width:100%}
+  .ov{position:fixed;inset:0;background:rgba(20,33,61,.45);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:5vh 16px;overflow:auto}
+  .modal{background:#fff;border-radius:14px;padding:22px;max-width:480px;width:100%}
+  .modal.big{max-width:820px}
   .modal h3{margin:0 0 6px;color:var(--navy)}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw}
   .toast.e{background:var(--rec)}
@@ -84,6 +92,13 @@
   .vlist .it:last-child{border-bottom:0}
   .bar{width:6px;align-self:stretch;border-radius:4px}
   .errs{background:var(--rec-bg);color:#93261F;border-radius:8px;padding:10px 14px;font-size:13px;max-height:200px;overflow:auto}
+  /* Selector de personas */
+  .pk{border:1px solid var(--line);border-radius:10px;padding:10px}
+  .pk .lst{max-height:240px;overflow:auto;margin-top:8px;border-top:1px solid var(--line)}
+  .pk .lst label{padding:6px 2px;border-bottom:1px solid #F1F2F5;margin:0}
+  .ccard{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .ccard h3{margin:0;font-size:15px;color:var(--navy)}
+  .cat-row td{padding:6px 8px}
 </style>
 </head>
 <body>
@@ -94,9 +109,10 @@
 const ESTADOS = ["Solicitada","Autorizada","Rechazada"];
 const S = {
   token: lsGet("vac_token"), user: JSON.parse(lsGet("vac_user") || "null"),
-  vac: [], users: [], tab: "cal",
+  vac: [], users: [], cals: [], cats: {conceptos:[],tipos:[]}, tab: "cal",
   mes: (()=>{const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),1));})(),
-  f: { q:"", estado:"", area:"", anio:String(new Date().getFullYear()) },
+  f: { q:"", estado:"", area:"", anio:"", cal:"", conc:"" },
+  colorPor: lsGet("vac_color") || "concepto",
   carga: null
 };
 function lsGet(k){try{return localStorage.getItem(k)}catch{return null}}
@@ -108,8 +124,19 @@ const aF = (s)=>new Date(s+"T00:00:00Z");
 const iso = (d)=>d.toISOString().slice(0,10);
 const sumaDias = (s,n)=>{const d=aF(s);d.setUTCDate(d.getUTCDate()+n);return iso(d);};
 const fmt = (s)=>aF(s).toLocaleDateString("es-MX",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-const fmtC = (s)=>aF(s).toLocaleDateString("es-MX",{day:"numeric",month:"short",timeZone:"UTC"});
+const fmtC = (s)=>aF(s).toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"2-digit",timeZone:"UTC"});
 function habiles(a,b){ if(!a||!b||b<a) return 0; let n=0; for(let d=aF(a);d<=aF(b);d.setUTCDate(d.getUTCDate()+1)){const w=d.getUTCDay(); if(w&&w!==6)n++;} return n; }
+
+const conc = (id)=>S.cats.conceptos.find(c=>c.id===id) || {id, nombre:"(concepto eliminado)", abrev:"?", color:"#9AA0A6"};
+const calD = (id)=>S.cals.find(c=>c.id===id) || {id, nombre:"(calendario)", duenos:[], miembros:[]};
+const tipo = (id)=>S.cats.tipos.find(t=>t.id===id)?.nombre || "";
+const nombreDe = (correo)=>S.users.find(u=>u.correo===correo)?.nombre || correo;
+const esGeneral = ()=>S.user?.rol==="general";
+const administraCal = (calId)=>esGeneral() || (S.user?.duenoDe||[]).includes(calId);
+const administra = (v)=>administraCal(v.calendarioId);
+const miembrosDe = (c)=> c.todos ? S.users.slice() : S.users.filter(u=>c.miembros.includes(u.correo));
+const concBadge = (id)=>{const c=conc(id);return `<span class="cb"><i style="background:${c.color}"></i>${esc(c.nombre)}</span>`;};
+const colorEstado = (e)=>e==="Solicitada"?"var(--sol)":e==="Autorizada"?"var(--aut)":"var(--rec)";
 
 function toast(msg, error){ const t=document.createElement("div"); t.className="toast"+(error?" e":""); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), error?5000:2600); }
 
@@ -128,7 +155,7 @@ function pantallaLogin(){
   $("#app").innerHTML = `
   <div class="login">
     <h1>Vacaciones <span>●</span></h1>
-    <div class="muted">Registra y consulta tus vacaciones</div>
+    <div class="muted">Vacaciones, permisos y ausencias</div>
     <form id="fl">
       <div class="f"><label>Correo</label><input id="lc" type="text" autocomplete="username" required></div>
       <div class="f"><label>Clave</label><input id="lp" type="password" autocomplete="current-password" required></div>
@@ -140,8 +167,8 @@ function pantallaLogin(){
     const b = e.target.querySelector("button"); b.disabled=true; b.textContent="Entrando…";
     try{
       const d = await api("login",{method:"POST",body:{correo:$("#lc").value,clave:$("#lp").value}});
-      S.token=d.token; S.user=d.user; lsSet("vac_token",d.token); lsSet("vac_user",JSON.stringify(d.user));
-      S.tab = d.user.admin ? "cal" : "mias";
+      S.token=d.token; lsSet("vac_token",d.token);
+      S.tab = null;
       await iniciar();
     }catch(err){ toast(err.message,true); b.disabled=false; b.textContent="Entrar"; }
   };
@@ -152,84 +179,102 @@ function salir(){ S.token=null; S.user=null; lsSet("vac_token",null); lsSet("vac
 async function iniciar(){
   try{
     S.user = await api("me"); lsSet("vac_user",JSON.stringify(S.user));
+    if(!S.tab || !tabsDe().some(t=>t[0]===S.tab)) S.tab = tabsDe()[0][0];
     await recargar();
   }catch(e){ if(S.token) toast(e.message,true); }
 }
 async function recargar(){
-  const [v,u] = await Promise.all([ api("vacaciones"), S.user.admin ? api("usuarios") : Promise.resolve([]) ]);
-  S.vac=v; S.users=u; pintar();
+  const rol=S.user.rol;
+  const [v,u,c,k] = await Promise.all([ api("vacaciones"), rol!=="colaborador" ? api("usuarios") : Promise.resolve([]), api("calendarios"), api("catalogos") ]);
+  S.vac=v; S.users=u; S.cals=c; S.cats=k;
+  if(S.f.cal && !S.cals.some(x=>x.id===S.f.cal)) S.f.cal="";
+  pintar();
 }
 
 // ================== Estructura principal ==================
+function tabsDe(){
+  const r=S.user.rol;
+  if(r==="general") return [["cal","Calendario"],["lista","Informe / Lista"],["reg", S.user.super?"Registrar":"Registrar / Mis registros"],["cals","Calendarios"],["cats","Catálogos"],["usuarios","Usuarios"]];
+  if(r==="dueno") return [["cal","Calendario de mi equipo"],["lista","Informe / Lista"],["reg","Registrar / Mis registros"],["cals","Mis calendarios"]];
+  return [["reg","Mis registros"]];
+}
 function pintar(){
-  const u=S.user;
-  const tabs = u.admin
-    ? [["cal","Calendario"],["lista","Informe / Lista"],["mias", u.super?"Registrar vacaciones":"Mis vacaciones"],["usuarios","Usuarios"]]
-    : [];
+  const u=S.user, tabs=tabsDe();
+  const rolTxt = u.rol==="general"?"Administrador general":u.rol==="dueno"?"Dueño de calendario":"Colaborador";
   $("#app").innerHTML = `
   <header>
     <h1>Vacaciones <span>●</span></h1>
-    <div class="who"><b>${esc(u.nombre)}</b><br><span class="small">${u.admin?"Administrador":"Colaborador"}${u.area?" · "+esc(u.area):""}</span></div>
+    <div class="who"><b>${esc(u.nombre)}</b><br><span class="small">${rolTxt}${u.area?" · "+esc(u.area):""}</span></div>
     <button id="bs">Salir</button>
   </header>
   <main>
-    ${u.admin ? kpis() : ""}
-    ${tabs.length ? `<div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${S.tab===k?"on":""}" data-t="${k}">${t}</button>`).join("")}</div>` : ""}
+    ${u.rol!=="colaborador" && ["cal","lista"].includes(S.tab) ? kpis() : ""}
+    ${tabs.length>1 ? `<div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${S.tab===k?"on":""}" data-t="${k}">${t}</button>`).join("")}</div>` : ""}
     <div id="vista"></div>
   </main>`;
   $("#bs").onclick=salir;
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;pintar();});
-  const t = u.admin ? S.tab : "mias";
-  ({cal:vistaCal, lista:vistaLista, mias:vistaMias, usuarios:vistaUsuarios})[t]();
+  ({cal:vistaCal, lista:vistaLista, reg:vistaReg, cals:vistaCals, cats:vistaCats, usuarios:vistaUsuarios})[S.tab]();
 }
 
+// Registros que el usuario administra (equipo), con filtro de calendario
+function alcance(){ return S.vac.filter(v=>administra(v) && (!S.f.cal || v.calendarioId===S.f.cal)); }
+
 function kpis(){
-  const h=hoyISO(), en7=sumaDias(h,7), activas=S.vac.filter(v=>v.estado!=="Rechazada");
-  const pend=S.vac.filter(v=>v.estado==="Solicitada" && v.fin>=h).length;
-  const aut=S.vac.filter(v=>v.estado==="Autorizada" && v.fin>=h).length;
+  const h=hoyISO(), en7=sumaDias(h,7), base=alcance(), activas=base.filter(v=>v.estado!=="Rechazada");
+  const pend=base.filter(v=>v.estado==="Solicitada" && v.fin>=h).length;
+  const aut=base.filter(v=>v.estado==="Autorizada" && v.fin>=h).length;
   const fuera=new Set(activas.filter(v=>v.inicio<=h&&v.fin>=h).map(v=>v.correo)).size;
   const prox=new Set(activas.filter(v=>v.inicio>h&&v.inicio<=en7).map(v=>v.correo)).size;
   return `<div class="grid g4" style="margin-bottom:16px">
     <div class="kpi sol"><div class="n">${pend}</div><div class="l">Solicitadas sin autorizar (vigentes)</div></div>
     <div class="kpi aut"><div class="n">${aut}</div><div class="l">Autorizadas (vigentes y próximas)</div></div>
-    <div class="kpi hoy"><div class="n">${fuera}</div><div class="l">Personas de vacaciones hoy</div></div>
+    <div class="kpi hoy"><div class="n">${fuera}</div><div class="l">Personas ausentes hoy</div></div>
     <div class="kpi prox"><div class="n">${prox}</div><div class="l">Salen en los próximos 7 días</div></div>
   </div>`;
 }
-const leyenda = ()=>`<div class="legend">
-  <span><i style="background:var(--sol)"></i>Solicitada (falta autorización)</span>
-  <span><i style="background:var(--aut)"></i>Autorizada</span>
-  <span><i style="background:var(--rec-bg);border:1px solid var(--rec)"></i>Rechazada</span></div>`;
+const leyendaEstado = ()=>`<span><i style="background:var(--sol)"></i>Solicitada</span><span><i style="background:var(--aut)"></i>Autorizada</span><span><i style="background:var(--rec-bg);border:1px solid var(--rec)"></i>Rechazada</span>`;
+const leyendaConc = ()=>S.cats.conceptos.filter(c=>c.activo!==false).map(c=>`<span><i style="background:${c.color}"></i>${esc(c.abrev)} = ${esc(c.nombre)}</span>`).join("");
 
+function calsAdmin(){ return S.cals.filter(c=>administraCal(c.id)); }
 function areas(){ return [...new Set([...S.users.map(u=>u.area),...S.vac.map(v=>v.area)].filter(Boolean))].sort(); }
 function filtrosHTML(conAnio){
-  const f=S.f;
+  const f=S.f, cs=calsAdmin();
   return `<div class="row" style="margin-bottom:12px">
-    <input id="fq" placeholder="Buscar nombre o correo…" value="${esc(f.q)}" style="max-width:240px">
-    <select id="fe" style="max-width:170px"><option value="">Todos los estados</option>${ESTADOS.map(e=>`<option ${f.estado===e?"selected":""}>${e}</option>`).join("")}</select>
-    <select id="fa" style="max-width:190px"><option value="">Todas las áreas</option>${areas().map(a=>`<option ${f.area===a?"selected":""}>${esc(a)}</option>`).join("")}</select>
-    ${conAnio?`<select id="fy" style="max-width:120px"><option value="">Todos los años</option>${[...new Set(S.vac.map(v=>v.inicio.slice(0,4)).concat(String(new Date().getFullYear())))].sort().map(y=>`<option ${f.anio===y?"selected":""}>${y}</option>`).join("")}</select>`:""}
+    ${cs.length>1?`<select id="fc" style="max-width:220px"><option value="">Todos mis calendarios</option>${cs.map(c=>`<option value="${c.id}" ${f.cal===c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select>`:""}
+    <select id="fk" style="max-width:190px"><option value="">Todos los conceptos</option>${S.cats.conceptos.map(c=>`<option value="${c.id}" ${f.conc===c.id?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select>
+    <select id="fe" style="max-width:160px"><option value="">Todos los estados</option>${ESTADOS.map(e=>`<option ${f.estado===e?"selected":""}>${e}</option>`).join("")}</select>
+    <select id="fa" style="max-width:180px"><option value="">Todas las áreas</option>${areas().map(a=>`<option ${f.area===a?"selected":""}>${esc(a)}</option>`).join("")}</select>
+    ${conAnio?`<select id="fy" style="max-width:130px"><option value="">Todos los años</option>${[...new Set(S.vac.map(v=>v.inicio.slice(0,4)).concat(String(new Date().getFullYear())))].sort().map(y=>`<option ${f.anio===y?"selected":""}>${y}</option>`).join("")}</select>`:""}
+    <input id="fq" placeholder="Buscar nombre o correo…" value="${esc(f.q)}" style="max-width:220px">
   </div>`;
 }
 function ligarFiltros(re){
-  const on=(id,k,ev="change")=>{const el=$(id); if(el) el.addEventListener(ev,()=>{S.f[k]=el.value; re(); });};
-  on("#fe","estado"); on("#fa","area"); on("#fy","anio");
+  const on=(id,k)=>{const el=$(id); if(el) el.addEventListener("change",()=>{S.f[k]=el.value; pintar(); });};
+  on("#fc","cal"); on("#fk","conc"); on("#fe","estado"); on("#fa","area"); on("#fy","anio");
   const q=$("#fq"); if(q){ let t; q.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{S.f.q=q.value;re();const n=$("#fq");n.focus();n.setSelectionRange(n.value.length,n.value.length);},250);}); }
 }
 function filtrar(lista,conAnio){
   const f=S.f, q=f.q.trim().toLowerCase();
-  return lista.filter(v=>(!f.estado||v.estado===f.estado)&&(!f.area||v.area===f.area)
+  return lista.filter(v=>(!f.estado||v.estado===f.estado)&&(!f.area||v.area===f.area)&&(!f.conc||v.conceptoId===f.conc)
     &&(!q||v.nombre.toLowerCase().includes(q)||v.correo.includes(q))
     &&(!conAnio||!f.anio||v.inicio.slice(0,4)===f.anio||v.fin.slice(0,4)===f.anio));
 }
 
-// ================== Calendario (admin) ==================
+// ================== Calendario ==================
+function estiloCelda(v){
+  if(S.colorPor==="estado") return `background:${colorEstado(v.estado)}`;
+  const c=conc(v.conceptoId).color;
+  if(v.estado==="Autorizada") return `background:${c}`;
+  if(v.estado==="Solicitada") return `background:repeating-linear-gradient(45deg,${c} 0 4px,${c}66 4px 8px)`;
+  return `background:#ECEDEF;color:var(--rec)`;
+}
 function vistaCal(){
   const y=S.mes.getUTCFullYear(), m=S.mes.getUTCMonth();
   const nd=new Date(Date.UTC(y,m+1,0)).getUTCDate();
   const ini=iso(new Date(Date.UTC(y,m,1))), fin=iso(new Date(Date.UTC(y,m,nd)));
   const dias=[...Array(nd)].map((_,i)=>{const d=new Date(Date.UTC(y,m,i+1));return{iso:iso(d),n:i+1,w:d.getUTCDay()};});
-  const vs=filtrar(S.vac,false).filter(v=>v.inicio<=fin&&v.fin>=ini);
+  const vs=filtrar(alcance(),false).filter(v=>v.inicio<=fin&&v.fin>=ini);
   const prio={Autorizada:3,Solicitada:2,Rechazada:1};
   const personas={};
   vs.forEach(v=>{(personas[v.correo] ||= {nombre:v.nombre,area:v.area,vs:[]}).vs.push(v);});
@@ -240,72 +285,84 @@ function vistaCal(){
   const mx=Math.max(0,...cuenta);
   $("#vista").innerHTML=`<div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <div class="row"><button class="btn ghost sm" id="mp">◀</button><h2 style="margin:0;min-width:170px;text-align:center;">${titulo}</h2><button class="btn ghost sm" id="mn">▶</button><button class="btn ghost sm" id="mh">Hoy</button></div>
-      ${leyenda()}
+      <div class="row"><button class="btn ghost sm" id="mp">◀</button><h2 style="margin:0;min-width:170px;text-align:center">${titulo}</h2><button class="btn ghost sm" id="mn">▶</button><button class="btn ghost sm" id="mh">Hoy</button></div>
+      <div class="row small"><span class="muted">Color por:</span><div class="seg"><button data-cp="concepto" class="${S.colorPor==="concepto"?"on":""}">Concepto</button><button data-cp="estado" class="${S.colorPor==="estado"?"on":""}">Estado</button></div></div>
     </div>
+    <div class="legend" style="margin-bottom:10px">${S.colorPor==="concepto" ? leyendaConc()+`<span class="muted">· Sólido = autorizada · Rayado = solicitada · Gris = rechazada</span>` : leyendaEstado()+`<span class="muted">· Las letras indican el concepto</span>`}</div>
     ${filtrosHTML(false)}
     ${filas.length?`<div class="cal"><table>
       <thead><tr><th class="nm">Persona</th>${dias.map(d=>`<th class="${d.w===0||d.w===6?"we":""} ${d.iso===h?"today":""}">${"DLMMJVS"[d.w]}<br>${d.n}</th>`).join("")}</tr></thead>
       <tbody>${filas.map(p=>`<tr><td class="nm" title="${esc(p.nombre)}">${esc(p.nombre)}${p.area?`<div class="small muted">${esc(p.area)}</div>`:""}</td>${dias.map(d=>{
         const v=p.vs.filter(x=>x.inicio<=d.iso&&x.fin>=d.iso).sort((a,b)=>prio[b.estado]-prio[a.estado])[0];
         const we=d.w===0||d.w===6?"we":"";
-        return v?`<td class="v ${we} ${v.estado}" data-id="${v.id}" title="${esc(p.nombre)} · ${v.estado} · ${fmtC(v.inicio)} a ${fmtC(v.fin)}${v.enviadaA?" · Enviada a: "+esc(v.enviadaA):""}"></td>`:`<td class="${we}"></td>`;
+        if(!v) return `<td class="${we}"></td>`;
+        const c=conc(v.conceptoId);
+        return `<td class="v ${we}" data-id="${v.id}" style="${estiloCelda(v)}" title="${esc(p.nombre)} · ${esc(c.nombre)} · ${v.estado} · ${fmtC(v.inicio)} a ${fmtC(v.fin)} · ${esc(calD(v.calendarioId).nombre)}">${v.estado==="Rechazada"?"✕":esc(c.abrev)}</td>`;
       }).join("")}</tr>`).join("")}</tbody>
-      <tfoot><tr><td class="nm">Personas fuera</td>${cuenta.map((c,i)=>`<td class="${dias[i].w===0||dias[i].w===6?"we":""} ${c&&c===mx?"hot":""}">${c||""}</td>`).join("")}</tr></tfoot>
-    </table></div>`:`<div class="empty">Nadie tiene vacaciones registradas en este mes${S.f.estado||S.f.area||S.f.q?" con estos filtros":""}.</div>`}
-    <div class="small muted" style="margin-top:8px">Da clic en un día coloreado para ver el detalle y cambiar el estado. La fila de abajo cuenta personas fuera (solicitadas + autorizadas).</div>
+      <tfoot><tr><td class="nm">Personas ausentes</td>${cuenta.map((c,i)=>`<td class="${dias[i].w===0||dias[i].w===6?"we":""} ${c&&c===mx?"hot":""}">${c||""}</td>`).join("")}</tr></tfoot>
+    </table></div>`:`<div class="empty">No hay registros en este mes${S.f.estado||S.f.area||S.f.q||S.f.cal||S.f.conc?" con estos filtros":""}.</div>`}
+    <div class="small muted" style="margin-top:8px">Da clic en un día coloreado para ver el detalle y cambiar el estado.</div>
   </div>`;
   const mov=(n)=>{S.mes=new Date(Date.UTC(y,m+n,1));vistaCal();};
   $("#mp").onclick=()=>mov(-1); $("#mn").onclick=()=>mov(1);
   $("#mh").onclick=()=>{const d=new Date();S.mes=new Date(Date.UTC(d.getFullYear(),d.getMonth(),1));vistaCal();};
+  document.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{S.colorPor=b.dataset.cp;lsSet("vac_color",S.colorPor);vistaCal();});
   ligarFiltros(vistaCal);
   document.querySelectorAll(".cal td.v").forEach(td=>td.onclick=()=>detalle(td.dataset.id));
 }
 
 function detalle(id){
   const v=S.vac.find(x=>x.id===id); if(!v) return;
+  const adm=administra(v), c=conc(v.conceptoId);
   const ov=document.createElement("div"); ov.className="ov";
   ov.innerHTML=`<div class="modal">
     <h3>${esc(v.nombre)}</h3>
     <div class="muted small">${esc(v.correo)}${v.area?" · "+esc(v.area):""}</div>
+    <p>${concBadge(v.conceptoId)} &nbsp; <span class="cal-tag">${esc(calD(v.calendarioId).nombre)}</span></p>
     <p><b>${fmt(v.inicio)}</b> a <b>${fmt(v.fin)}</b><br>${v.dias} días hábiles</p>
     <p class="small">Enviada a: <b>${esc(v.enviadaA||"—")}</b>${v.comentario?`<br>Comentario: ${esc(v.comentario)}`:""}<br><span class="muted">Última actualización: ${esc(v.actualizadoPor||"")} · ${new Date(v.actualizado).toLocaleString("es-MX")}</span></p>
-    <label>Estado</label>
-    <div class="row" style="margin-bottom:16px">${ESTADOS.map(e=>`<button class="btn sm ${v.estado===e?"":"ghost"}" data-e="${e}" style="${v.estado===e?`background:var(--${e==="Solicitada"?"sol":e==="Autorizada"?"aut":"rec"})`:""}">${e}</button>`).join("")}</div>
-    <div class="row" style="justify-content:space-between"><button class="btn danger sm" id="db">Eliminar</button><button class="btn ghost" id="dc">Cerrar</button></div>
+    ${adm?`<label>Estado</label>
+    <div class="row" style="margin-bottom:12px">${ESTADOS.map(e=>`<button class="btn sm ${v.estado===e?"":"ghost"}" data-e="${e}" style="${v.estado===e?`background:${colorEstado(e)}`:""}">${e}</button>`).join("")}</div>
+    <label>Concepto</label>
+    <select id="dk" style="margin-bottom:16px">${S.cats.conceptos.map(k=>`<option value="${k.id}" ${k.id===v.conceptoId?"selected":""}>${esc(k.nombre)}</option>`).join("")}</select>`
+    :`<p><span class="badge b-${v.estado}">${v.estado}</span></p>`}
+    <div class="row" style="justify-content:space-between">${adm?`<button class="btn danger sm" id="db">Eliminar</button>`:"<span></span>"}<button class="btn ghost" id="dc">Cerrar</button></div>
   </div>`;
   document.body.appendChild(ov);
   const cerrar=()=>ov.remove();
   ov.onclick=(e)=>{if(e.target===ov)cerrar();};
-  $("#dc").onclick=cerrar;
-  ov.querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>{ await cambiarEstado(v.id,b.dataset.e); cerrar(); });
-  $("#db").onclick=async()=>{ if(await borrar(v.id)) cerrar(); };
+  ov.querySelector("#dc").onclick=cerrar;
+  ov.querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>{ await actualizar(v.id,{estado:b.dataset.e},"Marcada como "+b.dataset.e); cerrar(); });
+  const dk=ov.querySelector("#dk"); if(dk) dk.onchange=async()=>{ await actualizar(v.id,{conceptoId:dk.value},"Concepto actualizado"); cerrar(); };
+  const db=ov.querySelector("#db"); if(db) db.onclick=async()=>{ if(await borrar(v.id)) cerrar(); };
 }
-async function cambiarEstado(id,estado){
-  try{ const nv=await api("vacaciones/"+id,{method:"PUT",body:{estado}}); S.vac=S.vac.map(x=>x.id===id?nv:x); toast("Marcada como "+estado); pintar(); }
+async function actualizar(id,body,msg){
+  try{ const nv=await api("vacaciones/"+id,{method:"PUT",body}); S.vac=S.vac.map(x=>x.id===id?nv:x); toast(msg); pintar(); }
   catch(e){ toast(e.message,true); }
 }
 async function borrar(id){
   const v=S.vac.find(x=>x.id===id);
-  if(!confirm(`¿Eliminar las vacaciones de ${v.nombre} (${fmtC(v.inicio)} a ${fmtC(v.fin)})?`)) return false;
-  try{ await api("vacaciones/"+id,{method:"DELETE"}); S.vac=S.vac.filter(x=>x.id!==id); toast("Eliminada"); pintar(); return true; }
+  if(!confirm(`¿Eliminar el registro de ${v.nombre} (${conc(v.conceptoId).nombre}, ${fmtC(v.inicio)} a ${fmtC(v.fin)})?`)) return false;
+  try{ await api("vacaciones/"+id,{method:"DELETE"}); S.vac=S.vac.filter(x=>x.id!==id); toast("Eliminado"); pintar(); return true; }
   catch(e){ toast(e.message,true); return false; }
 }
 
-// ================== Lista / informe (admin) ==================
+// ================== Informe / lista ==================
 function vistaLista(){
-  const lst=filtrar(S.vac,true);
+  const lst=filtrar(alcance(),true);
   const tot=lst.filter(v=>v.estado!=="Rechazada").reduce((a,v)=>a+v.dias,0);
   $("#vista").innerHTML=`<div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Informe de vacaciones</h2>
-      <div class="row">${leyenda()}<button class="btn gold sm" id="ex">Descargar Excel</button></div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Informe</h2>
+      <button class="btn gold sm" id="ex">Descargar Excel</button></div>
     ${filtrosHTML(true)}
     <div class="small muted" style="margin-bottom:8px">${lst.length} registros · ${tot} días hábiles (sin contar rechazadas)</div>
     ${lst.length?`<div class="tw"><table>
-      <thead><tr><th>Nombre</th><th>Área</th><th>Sale</th><th>Último día</th><th>Días háb.</th><th>Enviada a</th><th>Estado</th><th>Comentario</th><th></th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Concepto</th><th>Calendario</th><th>Inicio</th><th>Último día</th><th>Días háb.</th><th>Enviada a</th><th>Estado</th><th>Comentario</th><th></th></tr></thead>
       <tbody>${lst.map(v=>`<tr>
-        <td><b>${esc(v.nombre)}</b><div class="small muted">${esc(v.correo)}</div></td>
-        <td>${esc(v.area)}</td><td>${fmt(v.inicio)}</td><td>${fmt(v.fin)}</td><td>${v.dias}</td>
+        <td><b>${esc(v.nombre)}</b><div class="small muted">${esc(v.area||v.correo)}</div></td>
+        <td>${concBadge(v.conceptoId)}</td>
+        <td><span class="cal-tag">${esc(calD(v.calendarioId).nombre)}</span></td>
+        <td>${fmt(v.inicio)}</td><td>${fmt(v.fin)}</td><td>${v.dias}</td>
         <td>${esc(v.enviadaA)}</td>
         <td><select class="est ${v.estado}" data-id="${v.id}">${ESTADOS.map(e=>`<option ${v.estado===e?"selected":""}>${e}</option>`).join("")}</select></td>
         <td class="small">${esc(v.comentario)}</td>
@@ -313,78 +370,254 @@ function vistaLista(){
       :`<div class="empty">No hay registros con estos filtros.</div>`}
   </div>`;
   ligarFiltros(vistaLista);
-  document.querySelectorAll("select.est").forEach(s=>s.onchange=()=>cambiarEstado(s.dataset.id,s.value));
+  document.querySelectorAll("select.est").forEach(s=>s.onchange=()=>actualizar(s.dataset.id,{estado:s.value},"Marcada como "+s.value));
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>borrar(b.dataset.del));
   $("#ex").onclick=()=>{
-    const rows=lst.map(v=>({Nombre:v.nombre,Correo:v.correo,"Área":v.area,"Fecha salida":aF(v.inicio),"Último día":aF(v.fin),"Días hábiles":v.dias,"Enviada a":v.enviadaA,Estado:v.estado,Comentario:v.comentario,"Actualizado por":v.actualizadoPor,"Actualizado":new Date(v.actualizado)}));
+    const rows=lst.map(v=>{const c=calD(v.calendarioId);return {Nombre:v.nombre,Correo:v.correo,"Área":v.area,Concepto:conc(v.conceptoId).nombre,Calendario:c.nombre,"Tipo de calendario":tipo(c.tipoId),"Inicio":aF(v.inicio),"Último día":aF(v.fin),"Días hábiles":v.dias,"Enviada a":v.enviadaA,Estado:v.estado,Comentario:v.comentario,"Actualizado por":v.actualizadoPor,"Actualizado":new Date(v.actualizado)};});
     const ws=XLSX.utils.json_to_sheet(rows,{cellDates:true,dateNF:"dd/mm/yyyy"});
-    ws["!cols"]=[{wch:28},{wch:30},{wch:18},{wch:12},{wch:12},{wch:11},{wch:24},{wch:12},{wch:30},{wch:22},{wch:18}];
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Vacaciones");
-    XLSX.writeFile(wb,`Informe_vacaciones_${hoyISO()}.xlsx`);
+    ws["!cols"]=[{wch:28},{wch:30},{wch:18},{wch:18},{wch:22},{wch:24},{wch:12},{wch:12},{wch:11},{wch:24},{wch:12},{wch:30},{wch:22},{wch:18}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Registros");
+    XLSX.writeFile(wb,`Informe_ausencias_${hoyISO()}.xlsx`);
   };
 }
 
-// ================== Mis vacaciones / registrar ==================
-function vistaMias(){
+// ================== Registrar / mis registros ==================
+function calsParaCapturar(){
   const u=S.user;
-  const otros = u.admin ? S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)) : [];
-  const mias = S.vac.filter(v=>v.correo===u.correo);
+  return S.cals.filter(c=> administraCal(c.id) || ((u.miembroDe||[]).includes(c.id) && c.abierto!==false));
+}
+function vistaReg(){
+  const u=S.user, cs=calsParaCapturar(), conceptos=S.cats.conceptos.filter(c=>c.activo!==false);
+  const mios=S.vac.filter(v=>v.correo===u.correo);
   const anio=String(new Date().getFullYear());
-  const autAnio=mias.filter(v=>v.estado==="Autorizada"&&v.inicio.startsWith(anio)).reduce((a,v)=>a+v.dias,0);
-  const solAnio=mias.filter(v=>v.estado==="Solicitada"&&v.inicio.startsWith(anio)).reduce((a,v)=>a+v.dias,0);
+  const diasDe=(est)=>mios.filter(v=>v.estado===est&&v.conceptoId==="vac"&&v.inicio.startsWith(anio)).reduce((a,v)=>a+v.dias,0);
+  if(!cs.length){
+    $("#vista").innerHTML=`<div class="card"><h2>Mis registros</h2><div class="note">Todavía no perteneces a ningún calendario abierto. Pide a tu responsable que te agregue a su calendario.</div><div class="vlist" id="vl" style="margin-top:8px"></div></div>`;
+    pintarListaMia(mios); return;
+  }
   $("#vista").innerHTML=`
   <div class="grid g2">
     <div class="card">
-      <h2>${u.super?"Registrar vacaciones de una persona":"Nueva solicitud de vacaciones"}</h2>
+      <h2>Nuevo registro</h2>
       <form id="fv" class="grid">
-        ${u.admin?`<div><label>Persona</label><select id="vp">${u.super?"":`<option value="${esc(u.correo)}">Yo (${esc(u.nombre)})</option>`}${otros.filter(o=>o.correo!==u.correo).map(o=>`<option value="${esc(o.correo)}" data-j="${esc(o.jefe)}">${esc(o.nombre)}${o.area?" · "+esc(o.area):""}</option>`).join("")}</select></div>`:""}
         <div class="grid g2">
-          <div><label>Primer día de vacaciones</label><input id="vi" type="date" required></div>
-          <div><label>Último día de vacaciones</label><input id="vf" type="date" required></div>
+          <div><label>Calendario</label><select id="vcal">${cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}${c.abierto===false?" (cerrado)":""}</option>`).join("")}</select></div>
+          <div><label>Concepto</label><select id="vk">${conceptos.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</select></div>
+        </div>
+        <div id="vpw"></div>
+        <div id="vper" class="small muted"></div>
+        <div class="grid g2">
+          <div><label>Primer día</label><input id="vi" type="date" required></div>
+          <div><label>Último día</label><input id="vf" type="date" required></div>
         </div>
         <div id="vd" class="small muted">Selecciona las fechas para calcular los días hábiles.</div>
-        <div><label>¿A quién se la enviaste para que la autorice?</label><input id="ve" maxlength="120" placeholder="Nombre de tu jefe o responsable" value="${esc(u.jefe||"")}"></div>
+        <div><label>¿A quién se la enviaste para que la autorice?</label><input id="ve" maxlength="120" placeholder="Nombre de tu jefe o responsable"></div>
         <div><label>Comentario (opcional)</label><textarea id="vc" maxlength="500"></textarea></div>
-        ${u.admin?`<div><label>Estado inicial</label><select id="vs">${ESTADOS.slice(0,2).map(e=>`<option>${e}</option>`).join("")}</select></div>`:""}
+        <div id="vsw"></div>
         <div><button class="btn">Guardar</button></div>
       </form>
-      ${u.admin?"":`<div class="note" style="margin-top:14px">⚠️ Registrarla aquí <b>no la autoriza</b>. Envía tu solicitud a la persona que te corresponde; cuando esté aprobada, aparecerá en <b style="color:var(--aut)">verde</b>. Mientras tanto se verá en <b style="color:#8A6100">amarillo</b>.</div>`}
+      <div class="note" style="margin-top:14px" id="vnote">⚠️ Registrarla aquí <b>no la autoriza</b>. Envía tu solicitud a la persona que te corresponde; cuando la apruebe se marcará como <b style="color:var(--aut)">Autorizada</b>.</div>
     </div>
     <div class="card">
-      <h2>${u.super?"Últimos registros":"Mis vacaciones"}</h2>
-      ${u.super?"":`<div class="row" style="margin-bottom:10px"><span class="badge b-Autorizada">${autAnio} días autorizados en ${anio}</span><span class="badge b-Solicitada">${solAnio} días por autorizar</span></div>`}
-      ${leyenda()}
-      <div class="vlist" id="vl" style="margin-top:8px"></div>
+      <h2>${u.super?"Últimos registros":"Mis registros"}</h2>
+      ${u.super?"":`<div class="row" style="margin-bottom:10px"><span class="badge b-Autorizada">${diasDe("Autorizada")} días de vacaciones autorizados en ${anio}</span><span class="badge b-Solicitada">${diasDe("Solicitada")} por autorizar</span></div>`}
+      <div class="vlist" id="vl"></div>
     </div>
   </div>`;
-  const lista = u.super ? S.vac.slice().sort((a,b)=>b.creado.localeCompare(a.creado)).slice(0,15) : mias.slice().sort((a,b)=>b.inicio.localeCompare(a.inicio));
-  $("#vl").innerHTML = lista.length ? lista.map(v=>`<div class="it">
-      <div class="bar" style="background:var(--${v.estado==="Solicitada"?"sol":v.estado==="Autorizada"?"aut":"rec"})"></div>
-      <div style="flex:1;min-width:180px">${u.super?`<b>${esc(v.nombre)}</b><br>`:""}<b>${fmt(v.inicio)}</b> → <b>${fmt(v.fin)}</b><div class="small muted">${v.dias} días hábiles · Enviada a: ${esc(v.enviadaA||"—")}${v.comentario?" · "+esc(v.comentario):""}</div></div>
-      <span class="badge b-${v.estado}">${v.estado}</span>
-      ${(u.admin||v.estado==="Solicitada")?`<button class="btn danger sm" data-del="${v.id}">Borrar</button>`:""}
-    </div>`).join("") : `<div class="empty">Aún no hay vacaciones registradas.</div>`;
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>borrar(b.dataset.del));
+  pintarListaMia(u.super ? S.vac.slice().sort((a,b)=>b.creado.localeCompare(a.creado)).slice(0,15) : mios);
+
+  let enviadaTocada=false;
+  $("#ve").addEventListener("input",()=>enviadaTocada=true);
+  const alCambiarCal=()=>{
+    const c=calD($("#vcal").value), adm=administraCal(c.id);
+    // Persona
+    let opts="";
+    if(adm){
+      const ms=miembrosDe(c).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+      const yo=!u.super && (c.todos || c.miembros.includes(u.correo));
+      opts=`<div><label>Persona</label><select id="vp">${yo?`<option value="${esc(u.correo)}">Yo (${esc(u.nombre)})</option>`:""}${ms.filter(m=>m.correo!==u.correo).map(m=>`<option value="${esc(m.correo)}" data-j="${esc(m.jefe)}">${esc(m.nombre)}${m.area?" · "+esc(m.area):""}</option>`).join("")}</select>${!ms.length?`<div class="small" style="color:var(--rec)">Este calendario no tiene personas. Agrégalas en la pestaña Calendarios.</div>`:""}</div>`;
+    }
+    $("#vpw").innerHTML=opts;
+    $("#vsw").innerHTML= adm?`<label>Estado inicial</label><select id="vs"><option>Solicitada</option><option>Autorizada</option></select>`:"";
+    $("#vnote").style.display= adm?"none":"";
+    $("#vper").innerHTML = (c.inicio||c.fin)?`📅 Este calendario es para el periodo ${c.inicio?fmt(c.inicio):"…"} al ${c.fin?fmt(c.fin):"…"}.`:"";
+    $("#vi").min=c.inicio||""; $("#vi").max=c.fin||""; $("#vf").min=c.inicio||""; $("#vf").max=c.fin||"";
+    const vp=$("#vp"); if(vp) vp.onchange=ponerEnviada;
+    ponerEnviada();
+  };
+  const ponerEnviada=()=>{
+    if(enviadaTocada) return;
+    const c=calD($("#vcal").value), vp=$("#vp");
+    const o=vp?.selectedOptions[0];
+    const jefe = o && o.dataset.j!==undefined ? o.dataset.j : u.jefe;
+    // Si el calendario tiene dueños, la solicitud va con ellos; si no, con el jefe del Excel.
+    $("#ve").value = c.duenos.length ? c.duenos.map(nombreDe).join(", ") : (jefe || "");
+  };
+  $("#vcal").onchange=alCambiarCal; alCambiarCal();
 
   const calc=()=>{const a=$("#vi").value,b=$("#vf").value; if(a&&b){ $("#vd").innerHTML = b<a?`<span style="color:var(--rec)">El último día no puede ser antes del primero.</span>`:`<b>${habiles(a,b)} días hábiles</b> (lunes a viernes) · ${(aF(b)-aF(a))/864e5+1} días naturales`; } };
-  $("#vi").onchange=()=>{ if(!$("#vf").value||$("#vf").value<$("#vi").value) $("#vf").value=$("#vi").value; $("#vf").min=$("#vi").value; calc(); };
+  $("#vi").onchange=()=>{ if(!$("#vf").value||$("#vf").value<$("#vi").value) $("#vf").value=$("#vi").value; calc(); };
   $("#vf").onchange=calc;
-  const vp=$("#vp"); if(vp){ const setJ=()=>{const o=vp.selectedOptions[0]; if(o&&o.dataset.j!==undefined) $("#ve").value=o.dataset.j; else $("#ve").value=u.jefe||"";}; vp.onchange=setJ; if(u.super) setJ(); }
   $("#fv").onsubmit=async(e)=>{
     e.preventDefault();
     const b=e.target.querySelector("button.btn"); b.disabled=true;
     try{
-      const body={inicio:$("#vi").value,fin:$("#vf").value,enviadaA:$("#ve").value,comentario:$("#vc").value};
-      if(vp) body.correo=vp.value;
+      const body={calendarioId:$("#vcal").value,conceptoId:$("#vk").value,inicio:$("#vi").value,fin:$("#vf").value,enviadaA:$("#ve").value,comentario:$("#vc").value};
+      if($("#vp")) body.correo=$("#vp").value;
       if($("#vs")) body.estado=$("#vs").value;
       const nv=await api("vacaciones",{method:"POST",body});
-      S.vac.push(nv); toast("Vacaciones registradas ✔"); pintar();
+      S.vac.push(nv); toast(`Registrado: ${conc(nv.conceptoId).nombre} (${nv.estado}) ✔`); pintar();
     }catch(err){ toast(err.message,true); b.disabled=false; }
   };
 }
+function pintarListaMia(lista){
+  const u=S.user;
+  lista=lista.slice().sort((a,b)=>u.super?0:b.inicio.localeCompare(a.inicio));
+  $("#vl").innerHTML = lista.length ? lista.map(v=>`<div class="it">
+      <div class="bar" style="background:${conc(v.conceptoId).color}"></div>
+      <div style="flex:1;min-width:200px">${u.super?`<b>${esc(v.nombre)}</b><br>`:""}${concBadge(v.conceptoId)} <span class="cal-tag">${esc(calD(v.calendarioId).nombre)}</span><br><b>${fmt(v.inicio)}</b> → <b>${fmt(v.fin)}</b><div class="small muted">${v.dias} días hábiles · Enviada a: ${esc(v.enviadaA||"—")}${v.comentario?" · "+esc(v.comentario):""}</div></div>
+      <span class="badge b-${v.estado}">${v.estado}</span>
+      ${(administra(v)||v.estado==="Solicitada")?`<button class="btn danger sm" data-del="${v.id}">Borrar</button>`:""}
+    </div>`).join("") : `<div class="empty">Aún no hay registros.</div>`;
+  document.querySelectorAll("#vl [data-del]").forEach(b=>b.onclick=()=>borrar(b.dataset.del));
+}
 
-// ================== Usuarios (admin) ==================
-const ALIAS={nombre:["nombre","nombre completo","colaborador","empleado"],correo:["correo","email","e-mail","mail","correo electronico","usuario"],clave:["clave","contrasena","password","contraseña","pass"],admin:["administrador","admin","es administrador","rol"],area:["area","departamento","depto","zona"],jefe:["jefe","jefe directo","autoriza","responsable","quien autoriza"]};
+// ================== Calendarios ==================
+function vistaCals(){
+  const gen=esGeneral(), cs=gen?S.cals:S.cals.filter(c=>administraCal(c.id));
+  $("#vista").innerHTML=`<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">${gen?"Calendarios":"Mis calendarios"}</h2>${gen?`<button class="btn" id="nc">+ Nuevo calendario</button>`:""}</div>
+    <p class="small muted" style="margin-top:0">${gen
+      ?"Cada calendario tiene <b>dueños</b> (ven y autorizan solo lo de ese calendario) y <b>personas</b> (las que pueden registrar en él). Los administradores generales ven todos."
+      :"Aquí eliges qué personas forman tu equipo en cada calendario. Solo tú (y los administradores generales) ven sus registros."}</p>
+    ${cs.length?`<div class="grid g3">${cs.map(c=>{
+      const n=S.vac.filter(v=>v.calendarioId===c.id).length;
+      return `<div class="ccard">
+        <div class="row" style="justify-content:space-between"><h3>${esc(c.nombre)}</h3><span class="badge ${c.abierto===false?"b-Rechazada":"b-Autorizada"}">${c.abierto===false?"Cerrado":"Abierto"}</span></div>
+        <div class="small"><span class="cal-tag">${esc(tipo(c.tipoId)||"Sin tipo")}</span></div>
+        ${(c.inicio||c.fin)?`<div class="small muted">📅 ${c.inicio?fmtC(c.inicio):"…"} al ${c.fin?fmtC(c.fin):"…"}</div>`:""}
+        <div class="small"><b>Dueños:</b> ${c.duenos.length?c.duenos.map(x=>esc(nombreDe(x))).join(", "):`<span class="muted">solo administradores generales</span>`}</div>
+        <div class="small"><b>Personas:</b> ${c.todos?"Todos los usuarios":c.miembros.length} · <b>Registros:</b> ${n}</div>
+        <div class="row" style="margin-top:auto"><button class="btn ghost sm" data-ed="${c.id}">${gen?"Editar":"Elegir mi equipo"}</button>${gen?`<button class="btn danger sm" data-bc="${c.id}">Borrar</button>`:""}</div>
+      </div>`;}).join("")}</div>`:`<div class="empty">No hay calendarios.</div>`}
+  </div>`;
+  const nc=$("#nc"); if(nc) nc.onclick=()=>editorCal(null);
+  document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>editorCal(S.cals.find(c=>c.id===b.dataset.ed)));
+  document.querySelectorAll("[data-bc]").forEach(b=>b.onclick=async()=>{
+    const c=S.cals.find(x=>x.id===b.dataset.bc);
+    if(!confirm(`¿Borrar el calendario "${c.nombre}"?`)) return;
+    try{ await api("calendarios/"+c.id,{method:"DELETE"}); S.cals=S.cals.filter(x=>x.id!==c.id); toast("Calendario borrado"); pintar(); }
+    catch(e){ toast(e.message,true); }
+  });
+}
+
+function selectorPersonas(cont, seleccion, titulo){
+  let q="";
+  const users=S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const vis=()=>users.filter(u=>!q||(u.nombre+" "+u.correo+" "+u.area).toLowerCase().includes(q));
+  cont.innerHTML=`<div class="pk"><div class="row" style="justify-content:space-between"><b class="small">${titulo} (<span class="cnt">${seleccion.size}</span>)</b>
+    <div class="row"><button type="button" class="btn ghost sm" data-a="all">Marcar visibles</button><button type="button" class="btn ghost sm" data-a="none">Quitar visibles</button></div></div>
+    <input class="pq" placeholder="Buscar por nombre, correo o área…" style="margin-top:8px"><div class="lst"></div></div>`;
+  const lst=cont.querySelector(".lst"), cnt=cont.querySelector(".cnt");
+  const draw=()=>{ lst.innerHTML=vis().map(u=>`<label class="chk"><input type="checkbox" value="${esc(u.correo)}" ${seleccion.has(u.correo)?"checked":""}>${esc(u.nombre)} <span class="muted small">${esc(u.area||u.correo)}</span></label>`).join("")||`<div class="small muted" style="padding:8px">Sin resultados</div>`; cnt.textContent=seleccion.size; };
+  lst.onchange=(e)=>{ const c=e.target; if(c.type!=="checkbox") return; c.checked?seleccion.add(c.value):seleccion.delete(c.value); cnt.textContent=seleccion.size; };
+  cont.querySelector(".pq").oninput=(e)=>{q=e.target.value.toLowerCase();draw();};
+  cont.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ vis().forEach(u=>b.dataset.a==="all"?seleccion.add(u.correo):seleccion.delete(u.correo)); draw(); });
+  draw();
+}
+
+function editorCal(c){
+  const gen=esGeneral(), nuevo=!c;
+  c = c || {nombre:"",tipoId:S.cats.tipos[0]?.id||"",inicio:"",fin:"",abierto:true,todos:false,duenos:[],miembros:[]};
+  const duenos=new Set(c.duenos), miembros=new Set(c.miembros);
+  const ov=document.createElement("div"); ov.className="ov";
+  const dis=gen?"":"disabled";
+  ov.innerHTML=`<div class="modal big">
+    <h3>${nuevo?"Nuevo calendario":esc(c.nombre)}</h3>
+    <form id="fcal" class="grid" style="margin-top:10px">
+      <div class="grid g2">
+        <div><label>Nombre</label><input id="cn" value="${esc(c.nombre)}" maxlength="80" required ${dis} placeholder="Ej. Navidad 2026 · Equipo Comercial"></div>
+        <div><label>Tipo</label><select id="ct" ${dis}>${S.cats.tipos.map(t=>`<option value="${t.id}" ${t.id===c.tipoId?"selected":""}>${esc(t.nombre)}</option>`).join("")}</select></div>
+      </div>
+      <div class="grid g2">
+        <div><label>Periodo: desde (opcional)</label><input id="ci" type="date" value="${c.inicio||""}" ${dis}></div>
+        <div><label>Periodo: hasta (opcional)</label><input id="cf" type="date" value="${c.fin||""}" ${dis}></div>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="ca" ${c.abierto!==false?"checked":""}> Abierto para que las personas registren</label>
+        ${gen?`<label class="chk"><input type="checkbox" id="cto" ${c.todos?"checked":""}> Incluir a todos los usuarios</label>`:""}
+      </div>
+      ${gen?`<div id="pkd"></div>`:""}
+      <div id="pkm"></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="cx">Cancelar</button><button class="btn">Guardar</button></div>
+    </form>
+  </div>`;
+  document.body.appendChild(ov);
+  if(gen) selectorPersonas(ov.querySelector("#pkd"), duenos, "Dueños del calendario (quién lo ve y autoriza)");
+  const pkm=ov.querySelector("#pkm");
+  const pintaMiembros=()=>{ const todos=gen && ov.querySelector("#cto").checked;
+    if(todos){ pkm.innerHTML=`<div class="note" style="background:#EEF2FA;border-color:#CFD8EC;color:var(--navy)">Todas las personas de la lista de usuarios pertenecen a este calendario, incluidas las que agregues después.</div>`; }
+    else selectorPersonas(pkm, miembros, "Personas del calendario (quién puede registrar)"); };
+  pintaMiembros();
+  if(gen) ov.querySelector("#cto").onchange=pintaMiembros;
+  ov.querySelector("#cx").onclick=()=>ov.remove();
+  ov.querySelector("#fcal").onsubmit=async(e)=>{
+    e.preventDefault();
+    const body = gen ? {nombre:ov.querySelector("#cn").value,tipoId:ov.querySelector("#ct").value,inicio:ov.querySelector("#ci").value,fin:ov.querySelector("#cf").value,
+      abierto:ov.querySelector("#ca").checked,todos:ov.querySelector("#cto").checked,duenos:[...duenos],miembros:[...miembros]}
+      : {miembros:[...miembros],abierto:ov.querySelector("#ca").checked};
+    try{
+      const r = nuevo ? await api("calendarios",{method:"POST",body}) : await api("calendarios/"+c.id,{method:"PUT",body});
+      S.cals = nuevo ? [...S.cals,r] : S.cals.map(x=>x.id===r.id?r:x);
+      S.user = await api("me"); ov.remove(); toast("Calendario guardado"); pintar();
+    }catch(err){ toast(err.message,true); }
+  };
+}
+
+// ================== Catálogos ==================
+function vistaCats(){
+  const cs=S.cats.conceptos.map(c=>({...c})), ts=S.cats.tipos.map(t=>({...t}));
+  const uso=(id)=>S.vac.filter(v=>v.conceptoId===id).length;
+  const draw=()=>{
+    $("#vista").innerHTML=`<div class="grid g2">
+    <div class="card">
+      <h2>Conceptos</h2>
+      <p class="small muted" style="margin-top:0">Lo que se puede registrar (vacaciones, permisos, home office…). La abreviatura aparece en el calendario. Si un concepto <b>no requiere autorización</b>, se guarda directamente como Autorizado.</p>
+      <div class="tw" style="max-height:none"><table><thead><tr><th>Color</th><th>Nombre</th><th>Abrev.</th><th>Requiere autorización</th><th>Activo</th><th></th></tr></thead>
+      <tbody>${cs.map((c,i)=>`<tr class="cat-row">
+        <td><input type="color" data-i="${i}" data-k="color" value="${c.color}"></td>
+        <td><input data-i="${i}" data-k="nombre" value="${esc(c.nombre)}" maxlength="60"></td>
+        <td><input data-i="${i}" data-k="abrev" value="${esc(c.abrev)}" maxlength="4" style="width:70px"></td>
+        <td style="text-align:center"><input type="checkbox" data-i="${i}" data-k="requiereAut" ${c.requiereAut!==false?"checked":""} style="width:auto"></td>
+        <td style="text-align:center"><input type="checkbox" data-i="${i}" data-k="activo" ${c.activo!==false?"checked":""} style="width:auto"></td>
+        <td>${uso(c.id)?`<span class="small muted" title="Tiene registros; desactívalo en lugar de quitarlo">${uso(c.id)} reg.</span>`:`<button class="btn danger sm" data-qc="${i}">Quitar</button>`}</td></tr>`).join("")}</tbody></table></div>
+      <button class="btn ghost sm" id="ac" style="margin-top:10px">+ Agregar concepto</button>
+    </div>
+    <div class="card">
+      <h2>Tipos de calendario</h2>
+      <p class="small muted" style="margin-top:0">Sirven para clasificar los calendarios: Navidad, Semana Santa, vacaciones anuales, control de equipo…</p>
+      <div class="tw" style="max-height:none"><table><thead><tr><th>Nombre</th><th></th></tr></thead>
+      <tbody>${ts.map((t,i)=>`<tr class="cat-row"><td><input data-t="${i}" value="${esc(t.nombre)}" maxlength="60"></td><td>${S.cals.some(c=>c.tipoId===t.id)?`<span class="small muted">en uso</span>`:`<button class="btn danger sm" data-qt="${i}">Quitar</button>`}</td></tr>`).join("")}</tbody></table></div>
+      <button class="btn ghost sm" id="at" style="margin-top:10px">+ Agregar tipo</button>
+    </div></div>
+    <div id="cerr"></div>
+    <div class="row"><button class="btn gold" id="gc">Guardar catálogos</button><span class="small muted">Los cambios no se aplican hasta que guardes.</span></div>`;
+    document.querySelectorAll("[data-k]").forEach(el=>el.oninput=el.onchange=()=>{ const c=cs[el.dataset.i]; c[el.dataset.k]= el.type==="checkbox"?el.checked:el.value; });
+    document.querySelectorAll("[data-t]").forEach(el=>el.oninput=()=>{ ts[el.dataset.t].nombre=el.value; });
+    document.querySelectorAll("[data-qc]").forEach(b=>b.onclick=()=>{ cs.splice(+b.dataset.qc,1); draw(); });
+    document.querySelectorAll("[data-qt]").forEach(b=>b.onclick=()=>{ ts.splice(+b.dataset.qt,1); draw(); });
+    $("#ac").onclick=()=>{ cs.push({id:"",nombre:"",abrev:"",color:"#607D8B",requiereAut:true,activo:true}); draw(); };
+    $("#at").onclick=()=>{ ts.push({id:"",nombre:""}); draw(); };
+    $("#gc").onclick=async()=>{
+      try{ S.cats=await api("catalogos",{method:"PUT",body:{conceptos:cs,tipos:ts}}); toast("Catálogos guardados"); pintar(); }
+      catch(e){ $("#cerr").innerHTML=`<div class="errs" style="margin-bottom:12px"><b>${esc(e.message)}</b><br>${(e.data?.errores||[]).map(esc).join("<br>")}</div>`; toast(e.message,true); }
+    };
+  };
+  draw();
+}
+
+// ================== Usuarios ==================
+const ALIAS={nombre:["nombre","nombre completo","colaborador","empleado"],correo:["correo","email","e-mail","mail","correo electronico","usuario"],clave:["clave","contrasena","password","contraseña","pass"],admin:["administrador","admin","es administrador","administrador general","rol"],area:["area","departamento","depto","zona"],jefe:["jefe","jefe directo","autoriza","responsable","quien autoriza"]};
 const sinAc=(s)=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
 
 function vistaUsuarios(){
@@ -392,14 +625,19 @@ function vistaUsuarios(){
   $("#vista").innerHTML=`
   <div class="card">
     <h2>Cargar usuarios desde Excel</h2>
-    <p class="small muted" style="margin-top:0">Columnas: <b>Nombre</b>, <b>Correo</b>, <b>Clave</b>, <b>Administrador</b> (Sí / No) y opcionales <b>Área</b> y <b>Jefe</b> (quién autoriza). Al subir un archivo nuevo <b>se reemplaza toda la lista de usuarios</b>; las vacaciones ya registradas se conservan.</p>
+    <p class="small muted" style="margin-top:0">Columnas: <b>Nombre</b>, <b>Correo</b>, <b>Clave</b>, <b>Administrador</b> (Sí = administrador general, ve todo) y opcionales <b>Área</b> y <b>Jefe</b>. Al subir un archivo nuevo <b>se reemplaza toda la lista de usuarios</b>; los registros, calendarios y catálogos se conservan.<br>
+    Para que alguien solo vea a su equipo, déjalo con <b>Administrador = No</b> y hazlo <b>dueño</b> de su calendario en la pestaña Calendarios.</p>
     <div class="row"><button class="btn ghost" id="pl">Descargar plantilla</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" style="max-width:320px"></div>
     <div id="pv" style="margin-top:14px">${c?previewCarga(c):""}</div>
   </div>
   <div class="card">
     <h2>Usuarios actuales (${S.users.length})</h2>
-    ${S.users.length?`<div class="tw"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Área</th><th>Jefe / autoriza</th><th>Rol</th></tr></thead>
-      <tbody>${S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(x.correo)}</td><td>${esc(x.area)}</td><td>${esc(x.jefe)}</td><td>${x.admin?'<span class="badge" style="background:#E6EAF4;color:var(--navy)">Administrador</span>':"Colaborador"}</td></tr>`).join("")}</tbody></table></div>`
+    ${S.users.length?`<div class="tw"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Área</th><th>Jefe</th><th>Rol</th><th>Calendarios</th></tr></thead>
+      <tbody>${S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(x=>{
+        const due=S.cals.filter(k=>k.duenos.includes(x.correo)).map(k=>k.nombre), mie=S.cals.filter(k=>k.todos||k.miembros.includes(x.correo)).map(k=>k.nombre);
+        return `<tr><td>${esc(x.nombre)}</td><td>${esc(x.correo)}</td><td>${esc(x.area)}</td><td>${esc(x.jefe)}</td>
+        <td>${x.admin?'<span class="badge" style="background:#E6EAF4;color:var(--navy)">Admin. general</span>':due.length?'<span class="badge b-Solicitada">Dueño</span>':"Colaborador"}</td>
+        <td class="small">${due.length?`<b>Dueño de:</b> ${due.map(esc).join(", ")}<br>`:""}${mie.length?`<span class="muted">Registra en: ${mie.map(esc).join(", ")}</span>`:`<span style="color:var(--rec)">Sin calendario</span>`}</td></tr>`;}).join("")}</tbody></table></div>`
       :`<div class="empty">Todavía no has cargado usuarios.</div>`}
   </div>`;
   $("#pl").onclick=()=>{
@@ -429,7 +667,7 @@ function vistaUsuarios(){
 function previewCarga(c){
   const adm=c.lista.filter(x=>/^(si|sí|s|x|1|true|verdadero|yes|admin|administrador)$/i.test(x.admin.trim())).length;
   return `<div class="note" style="background:#EEF2FA;border-color:#CFD8EC;color:var(--navy)">
-    <b>${esc(c.archivo)}</b>: ${c.lista.length} usuarios encontrados (${adm} administradores).<br>
+    <b>${esc(c.archivo)}</b>: ${c.lista.length} usuarios encontrados (${adm} administradores generales).<br>
     Vista previa: ${c.lista.slice(0,4).map(x=>esc(x.nombre)+" &lt;"+esc(x.correo)+"&gt;").join(", ")}${c.lista.length>4?"…":""}
     <div class="row" style="margin-top:10px"><button class="btn" id="cs">Reemplazar usuarios con este archivo</button><button class="btn ghost" id="cx">Cancelar</button></div></div>
     ${c.errores?`<div class="errs" style="margin-top:10px"><b>Corrige esto en el Excel:</b><br>${c.errores.map(esc).join("<br>")}</div>`:""}`;
@@ -442,13 +680,13 @@ function ligarCarga(){
     cs.disabled=true; cs.textContent="Subiendo…";
     try{
       const r=await api("usuarios",{method:"POST",body:{lista:S.carga.lista}});
-      S.carga=null; S.users=await api("usuarios"); toast(`Listo: ${r.total} usuarios cargados (${r.admins} administradores)`); pintar();
+      S.carga=null; S.users=await api("usuarios"); toast(`Listo: ${r.total} usuarios cargados (${r.admins} administradores generales)`); pintar();
     }catch(e){ S.carga.errores=e.data?.errores||[e.message]; $("#pv").innerHTML=previewCarga(S.carga); ligarCarga(); toast(e.message,true); }
   };
 }
 
 // ================== Arranque ==================
-if(S.token && S.user){ S.tab = S.user.admin ? "cal" : "mias"; iniciar(); } else pantallaLogin();
+if(S.token) iniciar(); else pantallaLogin();
 </script>
 </body>
 </html>
