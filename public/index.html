@@ -625,9 +625,10 @@ function vistaUsuarios(){
   $("#vista").innerHTML=`
   <div class="card">
     <h2>Cargar usuarios desde Excel</h2>
-    <p class="small muted" style="margin-top:0">Columnas: <b>Nombre</b>, <b>Correo</b>, <b>Clave</b>, <b>Administrador</b> (Sí = administrador general, ve todo) y opcionales <b>Área</b> y <b>Jefe</b>. Al subir un archivo nuevo <b>se reemplaza toda la lista de usuarios</b>; los registros, calendarios y catálogos se conservan.<br>
+    <p class="small muted" style="margin-top:0">Columnas: <b>Nombre</b>, <b>Correo</b>, <b>Clave</b> (obligatoria solo para personas nuevas), <b>Administrador</b> (Sí = administrador general, ve todo) y opcionales <b>Área</b> y <b>Jefe</b>. Al subir un archivo nuevo <b>se reemplaza toda la lista de usuarios</b>; los registros, calendarios y catálogos se conservan.<br>
     Para que alguien solo vea a su equipo, déjalo con <b>Administrador = No</b> y hazlo <b>dueño</b> de su calendario en la pestaña Calendarios.</p>
-    <div class="row"><button class="btn ghost" id="pl">Descargar plantilla</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" style="max-width:320px"></div>
+    <div class="note" style="background:#EEF2FA;border-color:#CFD8EC;color:var(--navy);margin-bottom:12px"><b>Para agregar personas:</b> 1) Descarga los usuarios actuales · 2) Agrega las filas nuevas al final con su clave · 3) Sube el archivo. La columna <b>Clave</b> viene vacía: si la dejas vacía, esa persona <b>conserva su clave actual</b>; si escribes una, se la cambias.</div>
+    <div class="row"><button class="btn gold" id="du">Descargar usuarios actuales (${S.users.length})</button><button class="btn ghost" id="pl">Descargar plantilla vacía</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" style="max-width:320px"></div>
     <div id="pv" style="margin-top:14px">${c?previewCarga(c):""}</div>
   </div>
   <div class="card">
@@ -640,6 +641,11 @@ function vistaUsuarios(){
         <td class="small">${due.length?`<b>Dueño de:</b> ${due.map(esc).join(", ")}<br>`:""}${mie.length?`<span class="muted">Registra en: ${mie.map(esc).join(", ")}</span>`:`<span style="color:var(--rec)">Sin calendario</span>`}</td></tr>`;}).join("")}</tbody></table></div>`
       :`<div class="empty">Todavía no has cargado usuarios.</div>`}
   </div>`;
+  $("#du").onclick=()=>{
+    const rows=[["Nombre","Correo","Clave","Administrador","Área","Jefe"],...S.users.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(u=>[u.nombre,u.correo,"",u.admin?"Sí":"No",u.area,u.jefe])];
+    const ws=XLSX.utils.aoa_to_sheet(rows); ws["!cols"]=[{wch:34},{wch:32},{wch:14},{wch:14},{wch:22},{wch:26}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Usuarios"); XLSX.writeFile(wb,`Usuarios_actuales_${hoyISO()}.xlsx`);
+  };
   $("#pl").onclick=()=>{
     const ws=XLSX.utils.aoa_to_sheet([["Nombre","Correo","Clave","Administrador","Área","Jefe"],["Ana López","ana.lopez@empresa.com","Ana2026","No","Recursos Humanos","Tigre"],["Tigre","tigre@empresa.com","CambiaEsta1","Sí","Recursos Humanos",""]]);
     ws["!cols"]=[{wch:28},{wch:32},{wch:14},{wch:14},{wch:22},{wch:22}];
@@ -676,11 +682,16 @@ function ligarCarga(){
   const cs=$("#cs"), cx=$("#cx"); if(!cs) return;
   cx.onclick=()=>{S.carga=null;vistaUsuarios();};
   cs.onclick=async()=>{
-    if(!confirm(`Se reemplazará la lista completa de usuarios por los ${S.carga.lista.length} del archivo. ¿Continuar?`)) return;
+    const enArchivo=new Set(S.carga.lista.map(x=>x.correo.trim().toLowerCase()));
+    const fuera=S.users.filter(u=>!enArchivo.has(u.correo));
+    const nuevos=S.carga.lista.filter(x=>!S.users.some(u=>u.correo===x.correo.trim().toLowerCase())).length;
+    let msg=`Quedarán ${S.carga.lista.length} usuarios (${nuevos} nuevos).`;
+    if(fuera.length) msg+=`\n\n⚠️ ${fuera.length} usuarios actuales NO vienen en el archivo y ya no podrán entrar:\n`+fuera.slice(0,10).map(u=>"• "+u.nombre).join("\n")+(fuera.length>10?"\n…":"")+"\n\n(Sus registros se conservan.)";
+    if(!confirm(msg+"\n\n¿Continuar?")) return;
     cs.disabled=true; cs.textContent="Subiendo…";
     try{
       const r=await api("usuarios",{method:"POST",body:{lista:S.carga.lista}});
-      S.carga=null; S.users=await api("usuarios"); toast(`Listo: ${r.total} usuarios cargados (${r.admins} administradores generales)`); pintar();
+      S.carga=null; S.users=await api("usuarios"); toast(`Listo: ${r.total} usuarios (${r.nuevos} nuevos, ${r.quitados} quitados)`); pintar();
     }catch(e){ S.carga.errores=e.data?.errores||[e.message]; $("#pv").innerHTML=previewCarga(S.carga); ligarCarga(); toast(e.message,true); }
   };
 }
